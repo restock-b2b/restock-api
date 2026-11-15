@@ -1,0 +1,31 @@
+# Demo stack: the normal stack as its own compose project with an empty database, so a demo always
+# starts from the same state and never touches the development data. See demo/README.md.
+#
+#   docker compose -p restock-demo -f docker-compose.yml -f demo/docker-compose.demo.yml up -d --build --wait
+#   docker compose -p restock-demo -f docker-compose.yml -f demo/docker-compose.demo.yml down -v   # reset
+#
+# API and Swagger: http://localhost:8081/swagger. RustFS console: http://localhost:9101.
+
+services:
+  postgres:
+    ports: !reset []               # reached only from the compose network
+  redis:
+    ports: !reset []
+  rustfs:
+    ports: !override
+      - "9100:9000"
+      - "9101:9001"
+
+  api:
+    ports: !override
+      - "8081:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development   # Swagger UI and the RS.ge / ERP simulators
+      # Emails are written to the API log instead of being sent, so the demo can show the links.
+      Email__Resend__ApiKey: ""
+      # Fixed demo credentials, used by demo/restock-demo.http. This stack holds only demo data.
+      Bootstrap__PlatformAdmin__Email: admin@restock.demo
+      Bootstrap__PlatformAdmin__Password: Demo-Admin-Pass-1
+      Storage__PublicBaseUrl: "http://localhost:9100"
+      # A live demo with explanations easily outlasts the normal 15 minutes; 60 is the maximum.
+      Jwt__AccessTokenMinutes: "60"

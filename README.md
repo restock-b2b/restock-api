@@ -110,6 +110,8 @@ src/Restock.Api/
   OpenApi/  RateLimiting/
 tests/Restock.UnitTests/         architecture rules, token service, validators
 tests/Restock.IntegrationTests/  AuthService and HTTP endpoints against a real PostgreSQL
+demo/                       live demo: a scripted .http walkthrough and its own stack (see demo/README.md)
+loadtest/                   k6 load test and a resource-limited stack (see loadtest/README.md)
 docker-compose.yml          PostgreSQL, Redis, RustFS and the API
 Dockerfile                  the API image (multi-stage, runs as non-root)
 .env.example                every setting compose needs; copy to .env
@@ -196,6 +198,8 @@ dotnet test
   touch your development data. Point them at another server with `RESTOCK_TEST_PG`.
 - **API contract tests** (`ApiContractTests`) check the generated OpenAPI document: every
   operation must have a summary, and paging must expose only `page` and `pageSize`.
+- **Load tests** (`loadtest/`) measure how many concurrent users the API serves on limited CPU
+  and memory. They run on demand, not with `dotnet test`; see [loadtest/README.md](loadtest/README.md).
 
 ## Conventions
 

@@ -1,0 +1,10 @@
+{
+  // Docker Compose merge tags, used by the override files in demo/ and loadtest/.
+  "yaml.customTags": [
+    "!reset sequence",
+    "!reset mapping",
+    "!reset scalar",
+    "!override sequence",
+    "!override mapping"
+  ]
+}

@@ -1,0 +1,45 @@
+# Load-test stack: the normal stack with CPU and memory limits, in its own compose project, so it
+# never touches the development database. See loadtest/README.md.
+#
+#   docker compose -p restock-load -f docker-compose.yml -f loadtest/docker-compose.loadtest.yml up -d --build --wait
+#   docker compose -p restock-load -f docker-compose.yml -f loadtest/docker-compose.loadtest.yml down -v
+#
+# The default limits model one small server (2 vCPU, 2 GB) split between the API and the database.
+# Override any of them from the shell, e.g. LOAD_API_CPUS=2.
+
+services:
+  postgres:
+    ports: !reset []               # reached only from the compose network
+    deploy:
+      resources:
+        limits: { cpus: "${LOAD_DB_CPUS:-1}", memory: "${LOAD_DB_MEMORY:-1g}" }
+
+  redis:
+    ports: !reset []
+    deploy:
+      resources:
+        limits: { cpus: "${LOAD_REDIS_CPUS:-0.25}", memory: "${LOAD_REDIS_MEMORY:-256m}" }
+
+  rustfs:
+    ports: !reset []
+    deploy:
+      resources:
+        limits: { cpus: "${LOAD_RUSTFS_CPUS:-0.25}", memory: "${LOAD_RUSTFS_MEMORY:-256m}" }
+
+  api:
+    ports: !override
+      - "${LOAD_API_PORT:-8090}:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      # Never send real email from a load test: without a key, emails are written to the log.
+      Email__Resend__ApiKey: ""
+      Bootstrap__PlatformAdmin__Email: loadtest-admin@restock.test
+      Bootstrap__PlatformAdmin__Password: Load-Test-Admin-1
+      # k6 sends everything from one IP; the per-IP limits would otherwise stop the seeding.
+      RateLimiting__CredentialsPerMinute: "100000"
+      RateLimiting__RefreshPerMinute: "100000"
+      # The shoppers reuse the tokens issued during seeding; the whole run fits in one lifetime.
+      Jwt__AccessTokenMinutes: "60"
+    deploy:
+      resources:
+        limits: { cpus: "${LOAD_API_CPUS:-1}", memory: "${LOAD_API_MEMORY:-512m}" }

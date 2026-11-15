@@ -1,0 +1,4 @@
+{
+  // Suggested when the folder is opened. REST Client runs demo/restock-demo.http.
+  "recommendations": ["humao.rest-client"]
+}

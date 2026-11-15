@@ -117,6 +117,30 @@ public sealed class AccountAndPlatformTests : IDisposable
         Assert.Equal(0, count.GetProperty("count").GetInt32());
     }
 
+    [Fact]
+    public async Task Stored_json_uses_the_same_enum_labels_as_the_api()
+    {
+        var d = await _m.DistributorWithStockAsync();
+        var shop = await _m.PartnerAsync(d);
+        var order = await _m.OrderAsync(shop, d, 24);
+        var id = order.Guid("id");
+        await d.Company.Http.PostAsJsonAsync($"/api/v1/orders/{id}/confirm", new { }).Expect(HttpStatusCode.OK);
+        await d.Company.Http.PostAsJsonAsync($"/api/v1/orders/{id}/payments", new { amount = 10, method = "bank_transfer" })
+            .Expect(HttpStatusCode.OK);
+
+        // Notification payloads: "confirmed", not the enum's position in the C# declaration.
+        var forShop = await shop.Http.GetAsync("/api/v1/notifications").Expect(HttpStatusCode.OK);
+        var statusChanged = forShop.GetProperty("items").EnumerateArray().First(n => n.Str("type") == "order.status_changed");
+        Assert.Equal("confirmed", statusChanged.GetProperty("payload").Str("status"));
+
+        // Audit-log changes: the payment method as sent, and the order transition by name.
+        var audit = (await d.Company.Http.GetAsync("/api/v1/audit-logs?pageSize=50").Expect(HttpStatusCode.OK))
+            .GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal("bank_transfer", audit.First(a => a.Str("action") == "record_payment").GetProperty("changes").Str("method"));
+        var confirmed = audit.First(a => a.Str("action") == "confirmed").GetProperty("changes");
+        Assert.Equal(("placed", "confirmed"), (confirmed.Str("from"), confirmed.Str("to")));
+    }
+
     // ================================================================ reports and receivables
 
     [Fact]

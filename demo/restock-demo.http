@@ -1,0 +1,374 @@
+### Restock API demo: one order, from a shop's first sign-up to the distributor being paid.
+#
+# Run the requests top to bottom: later ones use IDs and tokens from earlier responses. Needs the
+# demo stack (see demo/README.md) and the REST Client extension for VS Code (humao.rest-client):
+# click "Send Request" above each request. Visual Studio 2022+ and JetBrains Rider run it too.
+# To start over, reset the demo stack: the companies below can only register once.
+
+@host = http://localhost:8081
+@api = {{host}}/api/v1
+@password = Demo-Pass-2026
+
+@admin = {{adminLogin.response.body.$.accessToken}}
+@distributor = {{distributorLogin.response.body.$.accessToken}}
+@shop = {{shopLogin.response.body.$.accessToken}}
+@distributorId = {{distributorLogin.response.body.$.user.company.id}}
+
+
+############################################################################ 0. The API is up
+
+### 0.1 Health check: the API, PostgreSQL and Redis all answer
+GET {{host}}/health
+
+
+############################################################ 1. A distributor joins the platform
+
+### 1.1 The distributor registers. 202: the company now waits for approval.
+# The confirmation email is written to the API log (see demo/README.md).
+# @name distributorRegistered
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{
+  "legalName": "Kartli Wholesale LLC",
+  "brandName": "Kartli Wholesale",
+  "taxId": "405123456",
+  "companyType": "distributor",
+  "companyPhone": "+995 32 200 00 00",
+  "firstName": "Giorgi",
+  "lastName": "Kapanadze",
+  "email": "giorgi@kartli-wholesale.demo",
+  "password": "{{password}}"
+}
+
+### 1.2 A platform administrator signs in
+# @name adminLogin
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "admin@restock.demo", "password": "Demo-Admin-Pass-1" }
+
+### 1.3 The approval queue: pending companies come first
+GET {{api}}/admin/companies?status=pending
+Authorization: Bearer {{admin}}
+
+### 1.4 The administrator approves the distributor
+POST {{api}}/admin/companies/{{distributorRegistered.response.body.$.companyId}}/approve
+Authorization: Bearer {{admin}}
+
+### 1.5 The distributor signs in. The response carries the access token and the user's permissions;
+# the refresh token is set as an HttpOnly cookie.
+# @name distributorLogin
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "giorgi@kartli-wholesale.demo", "password": "{{password}}" }
+
+
+############################################################# 2. The distributor sets up a catalog
+
+### 2.1 The administrator adds a category. The Georgian name gets a Latin slug automatically.
+# @name category
+POST {{api}}/categories
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "name": "სასმელები" }
+
+### 2.2 A warehouse
+# @name warehouse
+POST {{api}}/warehouses
+Authorization: Bearer {{distributor}}
+Content-Type: application/json
+
+{ "name": "Main depot", "address": "Tsereteli Ave 116", "city": "Tbilisi" }
+
+### 2.3 A product, sold in whole cases of 12, at least 12 per order
+# @name water
+POST {{api}}/products
+Authorization: Bearer {{distributor}}
+Content-Type: application/json
+
+{
+  "sku": "WTR-050",
+  "name": "მინერალური წყალი 0.5ლ",
+  "nameEn": "Mineral water 0.5L",
+  "categoryId": "{{category.response.body.$.id}}",
+  "barcode": "4860001230017",
+  "unit": "pcs",
+  "unitsPerCase": 12,
+  "minOrderQty": 12
+}
+
+### 2.4 Bulk import, as from a spreadsheet: every row is checked on its own.
+# One row is created; the other is reported with its errors, and does not stop the import.
+POST {{api}}/products/import
+Authorization: Bearer {{distributor}}
+Content-Type: application/json
+
+[
+  { "sku": "LMN-100", "name": "ლიმონათი 1ლ", "nameEn": "Lemonade 1L",
+    "categoryId": "{{category.response.body.$.id}}", "unit": "pcs", "unitsPerCase": 6, "minOrderQty": 6 },
+  { "sku": "BAD-001", "name": "", "categoryId": "{{category.response.body.$.id}}",
+    "barcode": "12", "unit": "pcs", "unitsPerCase": 0, "minOrderQty": 1 }
+]
+
+### 2.5 A default price list...
+# @name priceList
+POST {{api}}/price-lists
+Authorization: Bearer {{distributor}}
+Content-Type: application/json
+
+{ "name": "Standard 2026", "isDefault": true }
+
+### 2.6 ...with quantity breaks: the more a shop buys, the lower the unit price (net of VAT)
+PUT {{api}}/price-lists/{{priceList.response.body.$.id}}/items
+Authorization: Bearer {{distributor}}
+Content-Type: application/json
+
+[
+  { "productId": "{{water.response.body.$.id}}", "minQuantity": 1,   "unitPrice": 1.90 },
+  { "productId": "{{water.response.body.$.id}}", "minQuantity": 120, "unitPrice": 1.85 },
+  { "productId": "{{water.response.body.$.id}}", "minQuantity": 600, "unitPrice": 1.78 }
+]
+
+### 2.7 1,000 bottles in stock; the dashboard warns below 100
+PUT {{api}}/inventory/{{warehouse.response.body.$.id}}/{{water.response.body.$.id}}
+Authorization: Bearer {{distributor}}
+Content-Type: application/json
+
+{ "quantityOnHand": 1000, "reorderLevel": 100 }
+
+### 2.8 The distributor connects their RS.ge service user, needed to issue waybills. The
+# credentials are stored encrypted and never returned. (The RS.ge simulator in this stack accepts
+# the password "correct"; with any other, the first waybill is refused the way RS.ge refuses it.)
+POST {{api}}/integrations
+Authorization: Bearer {{distributor}}
+Content-Type: application/json
+
+{ "provider": "rs_ge", "credentials": { "serviceUser": "kartli:405123456", "servicePassword": "correct" } }
+
+
+######################################################### 3. A shop joins and partners with them
+
+### 3.1 The shop registers
+# @name shopRegistered
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{
+  "legalName": "Vake Corner Market LLC",
+  "taxId": "406654321",
+  "companyType": "retailer",
+  "firstName": "Nino",
+  "lastName": "Beridze",
+  "email": "nino@vake-market.demo",
+  "password": "{{password}}"
+}
+
+### 3.2 The administrator approves it
+POST {{api}}/admin/companies/{{shopRegistered.response.body.$.companyId}}/approve
+Authorization: Bearer {{admin}}
+
+### 3.3 The shop signs in
+# @name shopLogin
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "nino@vake-market.demo", "password": "{{password}}" }
+
+### 3.4 Without a partnership the shop sees no products and no prices
+GET {{api}}/catalog/products
+Authorization: Bearer {{shop}}
+
+### 3.5 The shop finds the distributor and asks to trade
+GET {{api}}/distributors
+Authorization: Bearer {{shop}}
+
+###
+# @name partnership
+POST {{api}}/partnerships
+Authorization: Bearer {{shop}}
+Content-Type: application/json
+
+{ "distributorId": "{{distributorId}}" }
+
+### 3.6 The distributor approves, with terms: 5% discount, 30 days to pay, 5,000 GEL credit
+POST {{api}}/partnerships/{{partnership.response.body.$.id}}/approve
+Authorization: Bearer {{distributor}}
+Content-Type: application/json
+
+{ "creditLimit": 5000, "paymentTermDays": 30, "discountPercent": 5 }
+
+### 3.7 The shop's delivery address
+# @name address
+POST {{api}}/addresses
+Authorization: Bearer {{shop}}
+Content-Type: application/json
+
+{ "label": "Shop", "line1": "Chavchavadze Ave 37", "city": "Tbilisi", "contactName": "Nino Beridze", "isDefault": true }
+
+
+################################################################################ 4. The shop orders
+
+### 4.1 Search in Georgian, by the beginning of a word. listPrice is the distributor's price;
+# yourPrice includes this shop's 5% discount.
+GET {{api}}/catalog/products?q=მინერ
+Authorization: Bearer {{shop}}
+
+### 4.2 The product with every price tier
+GET {{api}}/catalog/products/{{water.response.body.$.id}}
+Authorization: Bearer {{shop}}
+
+### 4.3 What exactly would 588 bottles cost? The 120+ tier, minus 5%, plus 18% VAT
+GET {{api}}/catalog/products/{{water.response.body.$.id}}/price?quantity=588
+Authorization: Bearer {{shop}}
+
+### 4.4 Into the cart. Below the distributor's minimum of 12 bottles, it is refused:
+POST {{api}}/carts/{{distributorId}}/items
+Authorization: Bearer {{shop}}
+Content-Type: application/json
+
+{ "productId": "{{water.response.body.$.id}}", "quantity": 6 }
+
+### 4.5 588 bottles (49 cases) are accepted
+POST {{api}}/carts/{{distributorId}}/items
+Authorization: Bearer {{shop}}
+Content-Type: application/json
+
+{ "productId": "{{water.response.body.$.id}}", "quantity": 588 }
+
+### 4.6 Checkout. The Idempotency-Key makes a retry safe: send this request twice, get one order.
+# @name order
+POST {{api}}/carts/{{distributorId}}/checkout
+Authorization: Bearer {{shop}}
+Content-Type: application/json
+Idempotency-Key: demo-checkout-0001
+
+{ "deliveryAddressId": "{{address.response.body.$.id}}", "note": "Please deliver before 10:00" }
+
+### 4.7 The stock is reserved for the order: 588 reserved, 412 available
+GET {{api}}/inventory?productId={{water.response.body.$.id}}
+Authorization: Bearer {{distributor}}
+
+### 4.8 The distributor was notified in the same transaction that created the order
+GET {{api}}/notifications
+Authorization: Bearer {{distributor}}
+
+
+######################################################### 5. The distributor delivers and is paid
+
+### 5.1 Only the seller may confirm: the shop gets 403
+POST {{api}}/orders/{{order.response.body.$.id}}/confirm
+Authorization: Bearer {{shop}}
+Content-Type: application/json
+
+{}
+
+### 5.2 The distributor confirms
+POST {{api}}/orders/{{order.response.body.$.id}}/confirm
+Authorization: Bearer {{distributor}}
+Content-Type: application/json
+
+{ "note": "Confirmed, loading tomorrow morning" }
+
+### 5.3 An RS.ge waybill for the delivery (served by the RS.ge simulator in this stack)
+# @name waybill
+POST {{api}}/orders/{{order.response.body.$.id}}/waybill
+Authorization: Bearer {{distributor}}
+Content-Type: application/json
+
+{ "driverName": "Levan Abashidze", "driverTaxId": "01001012345", "carNumber": "TB-123-AA", "transportCost": 0 }
+
+### 5.4 The goods leave: RS.ge assigns the official number, and the shop is notified
+POST {{api}}/waybills/{{waybill.response.body.$.id}}/activate
+Authorization: Bearer {{distributor}}
+
+### 5.5 Shipped: the bottles leave the warehouse (on hand 1000 -> 412, reserved 588 -> 0)
+POST {{api}}/orders/{{order.response.body.$.id}}/status
+Authorization: Bearer {{distributor}}
+Content-Type: application/json
+
+{ "status": "shipped" }
+
+### 5.6 Delivered: the 30-day payment term starts today (see dueDate)
+POST {{api}}/orders/{{order.response.body.$.id}}/status
+Authorization: Bearer {{distributor}}
+Content-Type: application/json
+
+{ "status": "delivered" }
+
+### 5.7 A partial payment: the order becomes partially_paid
+POST {{api}}/orders/{{order.response.body.$.id}}/payments
+Authorization: Bearer {{distributor}}
+Content-Type: application/json
+
+{ "amount": 500, "method": "bank_transfer", "reference": "TBC-778812" }
+
+### 5.8 Overpaying is refused (409, payment.exceeds_balance)
+POST {{api}}/orders/{{order.response.body.$.id}}/payments
+Authorization: Bearer {{distributor}}
+Content-Type: application/json
+
+{ "amount": 5000, "method": "cash" }
+
+### 5.9 The rest: paid in full
+POST {{api}}/orders/{{order.response.body.$.id}}/payments
+Authorization: Bearer {{distributor}}
+Content-Type: application/json
+
+{ "amount": "719.42", "method": "bank_transfer", "reference": "TBC-778901" }
+
+### 5.10 The full history, as the shop sees it
+GET {{api}}/orders/{{order.response.body.$.id}}/history
+Authorization: Bearer {{shop}}
+
+### 5.11 The shop's notifications: order confirmed, waybill activated, ...
+GET {{api}}/notifications
+Authorization: Bearer {{shop}}
+
+### 5.12 The distributor's sales report
+GET {{api}}/reports/sales-summary
+Authorization: Bearer {{distributor}}
+
+### 5.13 The audit log: every change, who made it, and from where
+GET {{api}}/audit-logs?pageSize=10
+Authorization: Bearer {{distributor}}
+
+
+######################################################################### 6. Security and errors
+
+### 6.1 No token: 401
+GET {{api}}/orders
+
+### 6.2 Invalid input: 400 with every problem listed per field (RFC 7807 problem details)
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{ "legalName": "", "taxId": "12AB", "companyType": "retailer", "firstName": "A", "lastName": "B",
+  "email": "not-an-email", "password": "short" }
+
+### 6.3 Companies cannot see each other's data: asked for the distributor's own record of the
+# product, the API answers 404, as if it did not exist, rather than confirming that it does
+GET {{api}}/products/{{water.response.body.$.id}}
+Authorization: Bearer {{shop}}
+
+### 6.4 The shop's signed-in devices
+GET {{api}}/auth/sessions
+Authorization: Bearer {{shop}}
+
+### 6.5 Sign out everywhere...
+POST {{api}}/auth/logout-all
+Authorization: Bearer {{shop}}
+
+### 6.6 ...and the same access token stops working at once: 401
+GET {{api}}/auth/me
+Authorization: Bearer {{shop}}
+
+### 6.7 Brute-force protection: send this repeatedly. Sign-in, registration and the password
+# endpoints share a budget of 10 requests a minute per address; once it is spent, the answer is
+# 429 Too Many Requests. The email is not registered, so no real account gets locked.
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "attacker@example.demo", "password": "guess-123456" }

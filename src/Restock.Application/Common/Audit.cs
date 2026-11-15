@@ -7,8 +7,6 @@ namespace Restock.Application.Common;
 /// <summary>Writes the audit log.</summary>
 internal static class AuditExtensions
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
     /// <summary>
     /// Adds an audit_logs row to the current unit of work, so it is saved - or rolled back -
     /// together with the change it describes.
@@ -24,7 +22,7 @@ internal static class AuditExtensions
             Action = action,
             EntityType = entityType,
             EntityId = entityId,
-            Changes = changes is null ? null : JsonSerializer.Serialize(changes, Json),
+            Changes = changes is null ? null : JsonSerializer.Serialize(changes, StoredJson.Options),
             IpAddress = user?.IpAddress,
             UserAgent = user?.UserAgent,
             CreatedAt = clock.GetUtcNow().UtcDateTime,

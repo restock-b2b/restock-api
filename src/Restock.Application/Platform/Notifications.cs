@@ -47,8 +47,6 @@ internal interface INotifier
 /// <inheritdoc cref="INotifier"/>
 internal sealed class Notifier(IApplicationDbContext db, TimeProvider clock) : INotifier
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
     public async Task NotifyAsync(Guid companyId, string permission, string type, string title, string? body, object? payload, CancellationToken ct)
     {
         var recipients = await db.Users
@@ -58,7 +56,7 @@ internal sealed class Notifier(IApplicationDbContext db, TimeProvider clock) : I
             .ToListAsync(ct);
 
         var now = clock.GetUtcNow().UtcDateTime;
-        var json = JsonSerializer.Serialize(payload ?? new { }, Json);
+        var json = JsonSerializer.Serialize(payload ?? new { }, StoredJson.Options);
         foreach (var userId in recipients)
         {
             db.Notifications.Add(new Notification
