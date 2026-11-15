@@ -51,12 +51,15 @@ $compose = "-p restock-load -f docker-compose.yml -f loadtest/docker-compose.loa
 docker compose @compose up -d --build --wait
 
 New-Item -ItemType Directory -Force loadtest/results | Out-Null
-docker run --rm --network restock-load_default -v "${PWD}\loadtest:/scripts" `
+docker run --rm -t --network restock-load_default -v "${PWD}\loadtest:/scripts" `
   -e K6_WEB_DASHBOARD=true -e K6_WEB_DASHBOARD_EXPORT=/scripts/results/report.html `
   grafana/k6 run /scripts/restock.js
 
 docker compose @compose down -v          # removes the load-test data too
 ```
+
+`-t` gives k6 a terminal, so its progress bars update in place instead of being printed again
+every second. Setup takes a few minutes; its bar reads `setup()` until the first level starts.
 
 Open `loadtest/results/report.html` for response times, throughput and errors over time. While a
 test runs, `docker stats` shows which container runs out of CPU first.
