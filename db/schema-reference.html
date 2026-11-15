@@ -1,0 +1,745 @@
+<title>Restock Data Model</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+:root{
+  --ground:#eef1f5;
+  --surface:#ffffff;
+  --surface-2:#f6f8fa;
+  --ink:#141a22;
+  --ink-2:#3c4654;
+  --muted:#68758a;
+  --line:#d8dee7;
+  --line-strong:#b9c3d0;
+  --accent:#3d53b5;
+  --danger:#b03f45;
+  --good:#1a7a5e;
+
+  --d-auth:#4a5cc0;
+  --d-catalog:#0d7a6d;
+  --d-order:#8f6008;
+  --d-integr:#a4454c;
+  --d-platform:#5f6c80;
+
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
+  --sans:"Archivo","Segoe UI",system-ui,sans-serif;
+  --serif:"Source Serif 4",Georgia,"Times New Roman",serif;
+
+  --r:6px;
+  --shadow:0 1px 2px rgba(20,26,34,.05),0 8px 24px -16px rgba(20,26,34,.22);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ground:#0e1319;
+    --surface:#161d26;
+    --surface-2:#1b232e;
+    --ink:#e4eaf2;
+    --ink-2:#bcc7d6;
+    --muted:#8694a8;
+    --line:#28323f;
+    --line-strong:#3a4756;
+    --accent:#8ba0f0;
+    --danger:#e8878c;
+    --good:#5cc3a1;
+
+    --d-auth:#8c9cf2;
+    --d-catalog:#3fc0ad;
+    --d-order:#d9a53d;
+    --d-integr:#e5868d;
+    --d-platform:#93a3b8;
+
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -18px rgba(0,0,0,.8);
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0e1319;
+  --surface:#161d26;
+  --surface-2:#1b232e;
+  --ink:#e4eaf2;
+  --ink-2:#bcc7d6;
+  --muted:#8694a8;
+  --line:#28323f;
+  --line-strong:#3a4756;
+  --accent:#8ba0f0;
+  --danger:#e8878c;
+  --good:#5cc3a1;
+
+  --d-auth:#8c9cf2;
+  --d-catalog:#3fc0ad;
+  --d-order:#d9a53d;
+  --d-integr:#e5868d;
+  --d-platform:#93a3b8;
+
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -18px rgba(0,0,0,.8);
+}
+
+*{box-sizing:border-box}
+body{
+  background:var(--ground);
+  color:var(--ink);
+  font-family:var(--serif);
+  font-size:16px;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4{font-family:var(--sans);text-wrap:balance;margin:0;line-height:1.18}
+p{margin:0}
+a{color:var(--accent)}
+code,.mono{font-family:var(--mono);font-variant-ligatures:none}
+
+.shell{
+  max-width:1280px;margin:0 auto;padding:0 28px 96px;
+  display:grid;grid-template-columns:216px minmax(0,1fr);gap:48px;align-items:start;
+}
+@media (max-width:980px){.shell{grid-template-columns:1fr;gap:0}}
+
+/* ---------- masthead ---------- */
+.masthead{grid-column:1/-1;padding:52px 0 30px;border-bottom:1px solid var(--line-strong)}
+.eyebrow{
+  font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:16px;
+}
+.masthead h1{font-size:clamp(34px,5.2vw,52px);font-weight:700;letter-spacing:-.025em}
+.masthead h1 span{color:var(--muted);font-weight:500}
+.lede{
+  font-size:18px;color:var(--ink-2);max-width:63ch;margin-top:16px;
+}
+.stats{
+  display:flex;flex-wrap:wrap;gap:0;margin-top:28px;
+  border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden;
+}
+.stat{
+  padding:12px 20px;border-right:1px solid var(--line);flex:1 1 auto;min-width:120px;
+}
+.stat:last-child{border-right:0}
+.stat b{
+  display:block;font-family:var(--sans);font-size:24px;font-weight:700;
+  letter-spacing:-.02em;font-variant-numeric:tabular-nums;
+}
+.stat span{font-family:var(--mono);font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted)}
+
+/* ---------- rail ---------- */
+.rail{position:sticky;top:20px;padding-top:36px}
+@media (max-width:980px){.rail{position:static;padding:24px 0 0}}
+.rail h4{
+  font-family:var(--mono);font-size:10.5px;font-weight:500;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:12px;
+}
+.rail nav{display:flex;flex-direction:column;gap:1px;margin-bottom:26px}
+.rail a{
+  display:flex;align-items:baseline;gap:9px;text-decoration:none;color:var(--ink-2);
+  font-family:var(--sans);font-size:13.5px;font-weight:500;padding:5px 8px;border-radius:4px;
+}
+.rail a:hover{background:var(--surface);color:var(--ink)}
+.rail a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.rail a .n{
+  margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted);
+  font-variant-numeric:tabular-nums;
+}
+.dot{width:7px;height:7px;border-radius:50%;flex:none;transform:translateY(-1px)}
+
+#filter{
+  width:100%;font-family:var(--mono);font-size:12.5px;padding:8px 10px;
+  border:1px solid var(--line-strong);border-radius:4px;background:var(--surface);color:var(--ink);
+}
+#filter:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+.hint{font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-top:7px;line-height:1.5}
+
+/* ---------- main ---------- */
+main{padding-top:36px;min-width:0}
+section{margin-bottom:56px;scroll-margin-top:20px}
+.sec-head{display:flex;align-items:baseline;gap:12px;margin-bottom:6px;flex-wrap:wrap}
+.sec-head h2{font-size:23px;font-weight:600;letter-spacing:-.015em}
+.sec-head .tag{
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;
+  color:var(--muted);
+}
+.sec-intro{color:var(--ink-2);max-width:66ch;margin-bottom:22px;font-size:15.5px}
+
+/* ---------- figures ---------- */
+figure{margin:0 0 30px}
+.figbox{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  padding:22px 20px 14px;overflow-x:auto;box-shadow:var(--shadow);
+}
+.figbox svg{display:block;width:100%;min-width:660px;height:auto}
+figcaption{
+  font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:12px;
+  line-height:1.65;max-width:78ch;
+}
+.svg-box{fill:var(--surface-2);stroke:var(--line-strong);stroke-width:1}
+.svg-box-accent{fill:none;stroke:var(--accent);stroke-width:1.5}
+.svg-box-danger{fill:none;stroke:var(--danger);stroke-width:1.5}
+.svg-t{font-family:"JetBrains Mono",monospace;font-size:12px;fill:var(--ink)}
+.svg-t-sm{font-family:"JetBrains Mono",monospace;font-size:10.5px;fill:var(--muted)}
+.svg-t-lbl{font-family:"JetBrains Mono",monospace;font-size:10px;fill:var(--muted);letter-spacing:.06em}
+.svg-t-danger{font-family:"JetBrains Mono",monospace;font-size:10.5px;fill:var(--danger)}
+.svg-t-good{font-family:"JetBrains Mono",monospace;font-size:10.5px;fill:var(--good)}
+.svg-line{stroke:var(--line-strong);stroke-width:1.5;fill:none}
+.svg-line-danger{stroke:var(--danger);stroke-width:1.5;fill:none}
+
+/* ---------- lifecycle chips ---------- */
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:4px 0 8px}
+.chip{
+  font-family:var(--mono);font-size:11.5px;padding:4px 9px;border-radius:3px;
+  border:1px solid var(--line-strong);background:var(--surface);white-space:nowrap;
+}
+.chip.term{border-color:var(--good);color:var(--good)}
+.chip.bad{border-color:var(--danger);color:var(--danger)}
+.arrow{color:var(--muted);font-family:var(--mono);font-size:12px}
+
+/* ---------- table cards ---------- */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(355px,1fr));gap:16px;align-items:start}
+.card{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  overflow:hidden;box-shadow:var(--shadow);
+}
+.card.focus{border-color:var(--accent)}
+.card > header{
+  padding:11px 14px;border-bottom:1px solid var(--line);
+  border-left:3px solid var(--dom,var(--line-strong));
+  display:flex;align-items:center;gap:9px;background:var(--surface-2);
+}
+.card > header h3{font-family:var(--mono);font-size:13.5px;font-weight:700;letter-spacing:-.01em}
+.card > header .idx{
+  margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--muted);
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.card .note{
+  padding:10px 14px;font-size:13.5px;color:var(--ink-2);border-bottom:1px solid var(--line);
+  line-height:1.55;
+}
+.cols{display:flex;flex-direction:column}
+.col{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;
+  padding:5px 14px;border-bottom:1px solid var(--line);align-items:baseline;
+}
+.col:last-child{border-bottom:0}
+.col.hit{background:color-mix(in srgb,var(--accent) 11%,transparent)}
+.col .cn{font-family:var(--mono);font-size:12px;color:var(--ink);word-break:break-word}
+.col .cn.req::after{content:"*";color:var(--danger);font-weight:700;margin-left:2px}
+.col .ct{font-family:var(--mono);font-size:10.5px;color:var(--muted);text-align:right;white-space:nowrap}
+.col .meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;margin-top:1px}
+.b{
+  font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.07em;
+  padding:1px 4px;border-radius:2px;border:1px solid currentColor;text-transform:uppercase;
+}
+.b.pk{color:var(--accent)}
+.b.uq{color:var(--d-catalog)}
+.b.gen{color:var(--d-order)}
+.b.fk{
+  color:var(--muted);border-style:dashed;font-weight:500;letter-spacing:0;text-transform:none;
+}
+.col .dflt{font-family:var(--mono);font-size:9.5px;color:var(--muted);opacity:.85}
+
+/* ---------- prose blocks ---------- */
+.note-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px 30px}
+.nb h4{font-size:15px;font-weight:600;margin-bottom:6px}
+.nb p{font-size:14.5px;color:var(--ink-2);line-height:1.62}
+.nb p + p{margin-top:8px}
+pre{
+  font-family:var(--mono);font-size:12px;line-height:1.65;background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;overflow-x:auto;
+  margin:12px 0 0;color:var(--ink-2);
+}
+pre b{color:var(--ink);font-weight:500}
+.cm{color:var(--muted)}
+ul.tight{margin:8px 0 0;padding-left:18px;font-size:14.5px;color:var(--ink-2);line-height:1.6}
+ul.tight li{margin-bottom:5px}
+ul.tight li::marker{color:var(--muted)}
+
+.empty{
+  font-family:var(--mono);font-size:13px;color:var(--muted);padding:28px 0;display:none;
+}
+footer{
+  grid-column:1/-1;border-top:1px solid var(--line-strong);padding-top:18px;margin-top:8px;
+  font-family:var(--mono);font-size:11px;color:var(--muted);display:flex;
+  justify-content:space-between;gap:16px;flex-wrap:wrap;
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="shell">
+
+  <header class="masthead">
+    <div class="eyebrow">Restock &middot; etapi 2 &middot; monacemta bazis diagrama</div>
+    <h1>Restock Data Model <span>/ PostgreSQL 18</span></h1>
+    <p class="lede">The persistence layer for a B2B distribution marketplace: many distributors
+    publish their own catalog, stock and price lists; approved retailers order from them, and every
+    delivered order can be pushed to RS.ge as a waybill. Below is the live schema &mdash; column
+    types and flags are read straight out of the running database.</p>
+    <div class="stats">
+      <div class="stat"><b>30</b><span>Tables</span></div>
+      <div class="stat"><b>14</b><span>Enum types</span></div>
+      <div class="stat"><b>82</b><span>Indexes</span></div>
+      <div class="stat"><b>49</b><span>Foreign keys</span></div>
+      <div class="stat"><b>uuidv7</b><span>Primary keys</span></div>
+    </div>
+  </header>
+
+  <aside class="rail">
+    <h4>Domains</h4>
+    <nav id="nav"></nav>
+    <h4>Find</h4>
+    <label for="filter" class="hint" style="display:block;margin:0 0 6px">table or column name</label>
+    <input id="filter" type="search" placeholder="refresh_token, vat_rate&hellip;" autocomplete="off">
+    <p class="hint" id="filterCount">30 tables shown</p>
+  </aside>
+
+  <main>
+
+    <!-- =============================== AUTH MECHANISM =============================== -->
+    <section id="tokens">
+      <div class="sec-head"><h2>Refresh-token rotation</h2><span class="tag">the part worth getting right</span></div>
+      <p class="sec-intro">The access token is a short-lived JWT and is never stored. Only the refresh
+      token is persisted, and only as a SHA&#8209;256 hash &mdash; a database leak therefore hands an
+      attacker no usable session. Every refresh call rotates the token inside its
+      <span class="mono">family_id</span>; replaying a token that was already rotated is the signature of
+      a stolen token, and kills the whole family.</p>
+
+      <figure>
+        <div class="figbox">
+          <svg viewBox="0 0 880 404" role="img" aria-label="A login issues token T1 in family F. Each refresh revokes the presented row with reason rotated and issues the next token in the same family, linked by replaced_by_id. If the already-revoked T1 is replayed, the server revokes every row in family F with reason reuse_detected.">
+            <defs>
+              <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="var(--line-strong)"/>
+              </marker>
+              <marker id="ard" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="var(--danger)"/>
+              </marker>
+            </defs>
+
+            <text x="0" y="14" class="svg-t-lbl">NORMAL ROTATION &mdash; ONE LOGIN SESSION</text>
+
+            <!-- login -->
+            <rect x="0" y="30" width="96" height="46" rx="4" class="svg-box"/>
+            <text x="48" y="50" class="svg-t" text-anchor="middle">POST</text>
+            <text x="48" y="65" class="svg-t-sm" text-anchor="middle">/auth/login</text>
+            <line x1="96" y1="53" x2="140" y2="53" class="svg-line" marker-end="url(#ar)"/>
+
+            <!-- T1 -->
+            <rect x="142" y="26" width="206" height="54" rx="4" class="svg-box"/>
+            <text x="154" y="45" class="svg-t">T1</text>
+            <text x="336" y="45" class="svg-t-sm" text-anchor="end">family F</text>
+            <text x="154" y="64" class="svg-t-danger">revoked_reason = rotated</text>
+
+            <line x1="348" y1="53" x2="396" y2="53" class="svg-line" marker-end="url(#ar)"/>
+            <text x="372" y="40" class="svg-t-lbl" text-anchor="middle">refresh</text>
+
+            <!-- T2 -->
+            <rect x="398" y="26" width="206" height="54" rx="4" class="svg-box"/>
+            <text x="410" y="45" class="svg-t">T2</text>
+            <text x="592" y="45" class="svg-t-sm" text-anchor="end">family F</text>
+            <text x="410" y="64" class="svg-t-danger">revoked_reason = rotated</text>
+
+            <line x1="604" y1="53" x2="652" y2="53" class="svg-line" marker-end="url(#ar)"/>
+            <text x="628" y="40" class="svg-t-lbl" text-anchor="middle">refresh</text>
+
+            <!-- T3 -->
+            <rect x="654" y="26" width="206" height="54" rx="4" class="svg-box-accent"/>
+            <text x="666" y="45" class="svg-t">T3</text>
+            <text x="848" y="45" class="svg-t-sm" text-anchor="end">family F</text>
+            <text x="666" y="64" class="svg-t-good">active &mdash; the only live token</text>
+
+            <!-- replaced_by chain -->
+            <path d="M245 80 L245 100 L501 100" class="svg-line" stroke-dasharray="3 3" marker-end="url(#ar)"/>
+            <path d="M501 80 L501 100" class="svg-line" stroke-dasharray="3 3"/>
+            <path d="M501 100 L757 100 L757 82" class="svg-line" stroke-dasharray="3 3" marker-end="url(#ar)"/>
+            <text x="440" y="118" class="svg-t-lbl" text-anchor="middle">replaced_by_id &mdash; the rotation chain</text>
+
+            <!-- divider -->
+            <line x1="0" y1="150" x2="880" y2="150" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 4"/>
+
+            <text x="0" y="180" class="svg-t-lbl">REPLAY OF A ROTATED TOKEN &mdash; STOLEN-TOKEN RESPONSE</text>
+
+            <!-- attacker -->
+            <rect x="0" y="198" width="156" height="54" rx="4" class="svg-box-danger"/>
+            <text x="12" y="217" class="svg-t">attacker</text>
+            <text x="12" y="236" class="svg-t-sm">presents T1 again</text>
+
+            <line x1="156" y1="225" x2="206" y2="225" class="svg-line-danger" marker-end="url(#ard)"/>
+
+            <!-- check -->
+            <rect x="208" y="194" width="250" height="62" rx="4" class="svg-box"/>
+            <text x="220" y="215" class="svg-t">lookup by token_hash</text>
+            <text x="220" y="233" class="svg-t-sm">row found, but</text>
+            <text x="220" y="249" class="svg-t-danger">revoked_at IS NOT NULL</text>
+
+            <line x1="458" y1="225" x2="508" y2="225" class="svg-line-danger" marker-end="url(#ard)"/>
+
+            <!-- verdict -->
+            <rect x="510" y="194" width="350" height="62" rx="4" class="svg-box-danger"/>
+            <text x="522" y="215" class="svg-t">reuse detected</text>
+            <text x="522" y="234" class="svg-t-sm">this token was already rotated away,</text>
+            <text x="522" y="250" class="svg-t-sm">so a copy of it is in circulation</text>
+
+            <!-- kill family -->
+            <path d="M685 256 L685 288" class="svg-line-danger" marker-end="url(#ard)"/>
+            <rect x="142" y="292" width="718" height="56" rx="4" class="svg-box-danger"/>
+            <text x="154" y="313" class="svg-t">UPDATE refresh_tokens SET revoked_reason = 'reuse_detected'</text>
+            <text x="154" y="331" class="svg-t">&nbsp;&nbsp;WHERE family_id = F AND revoked_at IS NULL;</text>
+
+            <path d="M142 320 L120 320 L120 53 L142 53" class="svg-line-danger" marker-end="url(#ard)"/>
+            <text x="0" y="372" class="svg-t-sm">Every token in the family dies, including T3. Both the attacker and the real</text>
+            <text x="0" y="388" class="svg-t-sm">user are forced back to /auth/login &mdash; the theft is contained to one session.</text>
+          </svg>
+        </div>
+        <figcaption>Rotation makes a refresh token single-use. That is what turns a replay into a
+        detectable event: in a non-rotating design, a copied token works silently until it expires.</figcaption>
+      </figure>
+
+      <div class="note-grid">
+        <div class="nb">
+          <h4>What the columns buy you</h4>
+          <ul class="tight">
+            <li><span class="mono">token_hash</span> &mdash; SHA&#8209;256 of the raw token, <span class="mono">bytea</span>, with a
+              <span class="mono">CHECK (octet_length = 32)</span> and a unique index. The raw value exists only in the response body.</li>
+            <li><span class="mono">family_id</span> &mdash; one login = one family. Indexed, so revoking a family is a single statement.</li>
+            <li><span class="mono">replaced_by_id</span> &mdash; self-FK forming the rotation chain; useful for the audit trail and for debugging.</li>
+            <li><span class="mono">device_label</span>, <span class="mono">ip_address</span>, <span class="mono">user_agent</span> &mdash; feeds an
+              &ldquo;active sessions&rdquo; screen where a user can revoke one device.</li>
+            <li><span class="mono">users.security_stamp</span> &mdash; bump it on password change and every issued access JWT stops validating,
+              without waiting for its expiry.</li>
+          </ul>
+        </div>
+        <div class="nb">
+          <h4>Two constraints that keep the table honest</h4>
+          <p>A partial index <span class="mono">WHERE revoked_at IS NULL</span> keeps the hot lookup
+          small &mdash; it only ever indexes live tokens, not the months of rotated rows behind them.</p>
+          <p>A check constraint forces <span class="mono">revoked_at</span> and
+          <span class="mono">revoked_reason</span> to be set together, so no row can end up revoked for
+          an unknown reason &mdash; which is exactly the row you would want to read during an incident.</p>
+          <pre><span class="cm">-- nightly cleanup, keeps the table bounded</span>
+<b>DELETE FROM</b> refresh_tokens
+<b>WHERE</b> expires_at &lt; now() - interval '30 days';</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- =============================== ORDER SPINE =============================== -->
+    <section id="spine">
+      <div class="sec-head"><h2>How an order reaches RS.ge</h2><span class="tag">the write path</span></div>
+      <p class="sec-intro">The ordering tables are built around one rule: an order is immutable
+      evidence of a transaction, so it carries forward its own copies of everything it depends on.
+      Prices, product names and VAT rates are snapshotted into <span class="mono">order_items</span>, which is
+      why editing a product next month cannot silently rewrite last month&rsquo;s invoice.</p>
+
+      <figure>
+        <div class="figbox">
+          <svg viewBox="0 0 880 348" role="img" aria-label="Price list items and inventory feed a cart. The cart converts to an order whose items snapshot price, name and VAT rate. The order produces payments and an RS.ge waybill, whose items reference the order items.">
+            <defs>
+              <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="var(--line-strong)"/>
+              </marker>
+              <marker id="ar2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/>
+              </marker>
+            </defs>
+
+            <!-- sources -->
+            <text x="0" y="14" class="svg-t-lbl">SOURCES OF TRUTH AT CHECKOUT TIME</text>
+            <rect x="0" y="26" width="168" height="40" rx="4" class="svg-box"/>
+            <text x="84" y="51" class="svg-t" text-anchor="middle">price_list_items</text>
+
+            <rect x="196" y="26" width="168" height="40" rx="4" class="svg-box"/>
+            <text x="280" y="51" class="svg-t" text-anchor="middle">inventory</text>
+
+            <path d="M84 66 L84 96 L240 96" class="svg-line" marker-end="url(#ar2)"/>
+            <path d="M280 66 L280 96" class="svg-line"/>
+            <text x="110" y="88" class="svg-t-lbl">unit_price</text>
+            <text x="292" y="88" class="svg-t-lbl">quantity_available</text>
+
+            <!-- main spine -->
+            <rect x="196" y="110" width="168" height="48" rx="4" class="svg-box"/>
+            <text x="280" y="131" class="svg-t" text-anchor="middle">carts</text>
+            <text x="280" y="147" class="svg-t-sm" text-anchor="middle">one per retailer &times; distributor</text>
+
+            <line x1="364" y1="134" x2="412" y2="134" class="svg-line-danger" stroke="var(--accent)" marker-end="url(#ar2a)"/>
+            <text x="388" y="124" class="svg-t-lbl" text-anchor="middle">checkout</text>
+
+            <rect x="414" y="110" width="168" height="48" rx="4" class="svg-box-accent"/>
+            <text x="498" y="131" class="svg-t" text-anchor="middle">orders</text>
+            <text x="498" y="147" class="svg-t-sm" text-anchor="middle">order_number, totals</text>
+
+            <line x1="582" y1="134" x2="630" y2="134" class="svg-line" marker-end="url(#ar2)"/>
+            <text x="606" y="124" class="svg-t-lbl" text-anchor="middle">delivered</text>
+
+            <rect x="632" y="110" width="168" height="48" rx="4" class="svg-box"/>
+            <text x="716" y="131" class="svg-t" text-anchor="middle">waybills</text>
+            <text x="716" y="147" class="svg-t-sm" text-anchor="middle">rs_waybill_id</text>
+
+            <line x1="800" y1="134" x2="852" y2="134" class="svg-line" marker-end="url(#ar2)"/>
+            <text x="876" y="130" class="svg-t-sm" text-anchor="end">RS.ge</text>
+
+            <!-- line-item lane -->
+            <line x1="280" y1="158" x2="280" y2="196" class="svg-line" marker-end="url(#ar2)"/>
+            <text x="292" y="180" class="svg-t-lbl">1:N</text>
+            <line x1="498" y1="158" x2="498" y2="196" class="svg-line" marker-end="url(#ar2)"/>
+            <text x="510" y="180" class="svg-t-lbl">1:N</text>
+            <line x1="716" y1="158" x2="716" y2="196" class="svg-line" marker-end="url(#ar2)"/>
+            <text x="728" y="180" class="svg-t-lbl">1:N</text>
+
+            <rect x="196" y="198" width="168" height="40" rx="4" class="svg-box"/>
+            <text x="280" y="223" class="svg-t" text-anchor="middle">cart_items</text>
+
+            <rect x="414" y="198" width="168" height="56" rx="4" class="svg-box-accent"/>
+            <text x="498" y="219" class="svg-t" text-anchor="middle">order_items</text>
+            <text x="498" y="235" class="svg-t-sm" text-anchor="middle">name / sku / price /</text>
+            <text x="498" y="248" class="svg-t-sm" text-anchor="middle">vat_rate snapshots</text>
+
+            <rect x="632" y="198" width="168" height="40" rx="4" class="svg-box"/>
+            <text x="716" y="223" class="svg-t" text-anchor="middle">waybill_items</text>
+
+            <line x1="632" y1="218" x2="584" y2="218" class="svg-line" stroke-dasharray="3 3" marker-end="url(#ar2)"/>
+            <text x="608" y="210" class="svg-t-lbl" text-anchor="middle">FK</text>
+
+            <!-- payments -->
+            <path d="M498 254 L498 288 L364 288" class="svg-line" marker-end="url(#ar2)"/>
+            <rect x="196" y="268" width="168" height="40" rx="4" class="svg-box"/>
+            <text x="280" y="293" class="svg-t" text-anchor="middle">payments</text>
+            <text x="414" y="282" class="svg-t-lbl">settles</text>
+
+            <text x="0" y="330" class="svg-t-sm">Blue = the immutable record. Everything to its left can change freely afterwards.</text>
+          </svg>
+        </div>
+        <figcaption>Snapshotting is the reason <span class="mono">order_items.product_id</span> is
+        nullable with <span class="mono">ON DELETE SET NULL</span>: a discontinued product may vanish from the
+        catalog, and the historical order still reads correctly.</figcaption>
+      </figure>
+
+      <div class="nb" style="margin-bottom:22px">
+        <h4>order_status</h4>
+        <div class="flow">
+          <span class="chip">draft</span><span class="arrow">&rarr;</span>
+          <span class="chip">placed</span><span class="arrow">&rarr;</span>
+          <span class="chip">confirmed</span><span class="arrow">&rarr;</span>
+          <span class="chip">preparing</span><span class="arrow">&rarr;</span>
+          <span class="chip">shipped</span><span class="arrow">&rarr;</span>
+          <span class="chip term">delivered</span>
+          <span class="arrow" style="margin-left:10px">&bull;</span>
+          <span class="chip bad">cancelled</span>
+          <span class="chip bad">rejected</span>
+        </div>
+        <p style="font-size:14px;color:var(--muted);font-family:var(--mono)">Every transition is appended to
+        order_status_history with the user who made it.</p>
+      </div>
+    </section>
+
+    <!-- =============================== TABLES =============================== -->
+    <div id="domains"></div>
+    <p class="empty" id="empty">No table or column matches that.</p>
+
+    <!-- =============================== NOTES =============================== -->
+    <section id="notes">
+      <div class="sec-head"><h2>Implementation notes</h2><span class="tag">for stage 3</span></div>
+      <div class="note-grid">
+
+        <div class="nb">
+          <h4>Running it</h4>
+          <p>Against the Postgres 18 container already on your machine:</p>
+          <pre><span class="cm"># create the database</span>
+docker exec my-postgres psql -U postgres \
+  -c <b>"CREATE DATABASE restock;"</b>
+
+<span class="cm"># apply schema, then reference data</span>
+docker exec -i my-postgres psql -U postgres \
+  -d restock -v ON_ERROR_STOP=1 &lt; 01_schema.sql
+docker exec -i my-postgres psql -U postgres \
+  -d restock -v ON_ERROR_STOP=1 &lt; 02_seed.sql</pre>
+        </div>
+
+        <div class="nb">
+          <h4>EF Core mapping</h4>
+          <p>Npgsql maps the 14 Postgres enums to C# enums directly &mdash; register them once so you
+          keep real enum types in the database rather than magic integers:</p>
+          <pre><b>var</b> ds = <b>new</b> NpgsqlDataSourceBuilder(cs);
+ds.MapEnum&lt;OrderStatus&gt;(<b>"order_status"</b>);
+ds.MapEnum&lt;RevokeReason&gt;(<b>"revoke_reason"</b>);
+<span class="cm">// ... one line per enum</span></pre>
+          <p>Keep <span class="mono">uuidv7()</span> as the database default and let Postgres generate keys, or
+          generate v7 in C# &mdash; either way the keys stay time-ordered, which keeps index pages from
+          fragmenting the way random v4 keys do.</p>
+        </div>
+
+        <div class="nb">
+          <h4>What to cache in Redis</h4>
+          <p>Cache-aside, and the TTL should follow how wrong the value is allowed to be:</p>
+          <ul class="tight">
+            <li><span class="mono">cat:{distributorId}:{categoryId}:{page}</span> &mdash; catalog pages, 10&nbsp;min.
+              Cheap to serve, rarely changes.</li>
+            <li><span class="mono">price:{priceListId}:{productId}</span> &mdash; 30&nbsp;min, invalidated on
+              price-list write.</li>
+            <li><span class="mono">stock:{warehouseId}:{productId}</span> &mdash; <strong>30&ndash;60&nbsp;s at most</strong>,
+              and invalidated on every ERP sync and every reservation.</li>
+          </ul>
+          <p>Stock is the dangerous one your plan already flags. Never let a cached quantity authorise a
+          reservation: show the cached number in the catalog, then re-read
+          <span class="mono">inventory</span> inside the checkout transaction (<span class="mono">SELECT &hellip; FOR UPDATE</span>)
+          before confirming.</p>
+        </div>
+
+        <div class="nb">
+          <h4>Deliberately left out</h4>
+          <p>Worth naming in the thesis as scoped-out rather than forgotten: returns and credit notes,
+          promotions and campaign pricing, multi-currency, delivery routing and driver assignment,
+          and chat between retailer and distributor.</p>
+          <p>If time gets tight, the MVP floor is companies, users, refresh_tokens, partnerships,
+          products, price_lists, price_list_items, inventory, carts, cart_items, orders, order_items.
+          The integration and platform domains can arrive later without reshaping anything above them.</p>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <span>Restock &mdash; Nika Torua, Valeriane Qurua, Lizi Mskhvilidze</span>
+    <span>PostgreSQL 18.6 &middot; generated from the live schema</span>
+  </footer>
+</div>
+
+<script>
+const SCHEMA = [{"tbl":"account_tokens","idx":3,"c":[{"n":"id","t":"uuid","r":true,"g":false,"d":"uuidv7()","pk":true,"uq":false,"fk":null},{"n":"user_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":"users"},{"n":"purpose","t":"account_token_purpose","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"token_hash","t":"bytea","r":true,"g":false,"d":null,"pk":false,"uq":true,"fk":null},{"n":"expires_at","t":"timestamp with time zone","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"consumed_at","t":"timestamp with time zone","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"created_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null}]},{"tbl":"addresses","idx":2,"c":[{"n":"id","t":"uuid","r":true,"g":false,"d":"uuidv7()","pk":true,"uq":false,"fk":null},{"n":"company_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":"companies"},{"n":"label","t":"character varying(100)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"line1","t":"text","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"line2","t":"text","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"city","t":"character varying(100)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"region","t":"character varying(100)","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"postal_code","t":"character varying(20)","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"latitude","t":"numeric(9,6)","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"longitude","t":"numeric(9,6)","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"contact_name","t":"character varying(150)","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"contact_phone","t":"character varying(32)","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"is_default","t":"boolean","r":true,"g":false,"d":"false","pk":false,"uq":false,"fk":null},{"n":"is_active","t":"boolean","r":true,"g":false,"d":"true","pk":false,"uq":false,"fk":null},{"n":"created_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null}]},{"tbl":"audit_logs","idx":3,"c":[{"n":"id","t":"uuid","r":true,"g":false,"d":"uuidv7()","pk":true,"uq":false,"fk":null},{"n":"actor_id","t":"uuid","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":"users"},{"n":"company_id","t":"uuid","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":"companies"},{"n":"action","t":"character varying(60)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"entity_type","t":"character varying(60)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"entity_id","t":"uuid","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"changes","t":"jsonb","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"ip_address","t":"inet","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"user_agent","t":"text","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"created_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null}]},{"tbl":"brands","idx":3,"c":[{"n":"id","t":"uuid","r":true,"g":false,"d":"uuidv7()","pk":true,"uq":false,"fk":null},{"n":"name","t":"character varying(150)","r":true,"g":false,"d":null,"pk":false,"uq":true,"fk":null},{"n":"slug","t":"character varying(150)","r":true,"g":false,"d":null,"pk":false,"uq":true,"fk":null},{"n":"logo_url","t":"text","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null}]},{"tbl":"cart_items","idx":2,"c":[{"n":"id","t":"uuid","r":true,"g":false,"d":"uuidv7()","pk":true,"uq":false,"fk":null},{"n":"cart_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":true,"fk":"carts"},{"n":"product_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":true,"fk":"products"},{"n":"quantity","t":"numeric(12,3)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"unit_price","t":"numeric(14,4)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"added_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null}]},{"tbl":"carts","idx":2,"c":[{"n":"id","t":"uuid","r":true,"g":false,"d":"uuidv7()","pk":true,"uq":false,"fk":null},{"n":"retailer_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":"companies"},{"n":"distributor_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":"companies"},{"n":"created_by","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":"users"},{"n":"status","t":"cart_status","r":true,"g":false,"d":"'active'::cart_status","pk":false,"uq":false,"fk":null},{"n":"created_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null},{"n":"updated_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null}]},{"tbl":"categories","idx":4,"c":[{"n":"id","t":"uuid","r":true,"g":false,"d":"uuidv7()","pk":true,"uq":false,"fk":null},{"n":"parent_id","t":"uuid","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":"categories"},{"n":"name","t":"character varying(150)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"slug","t":"character varying(150)","r":true,"g":false,"d":null,"pk":false,"uq":true,"fk":null},{"n":"path","t":"text","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"sort_order","t":"smallint","r":true,"g":false,"d":"0","pk":false,"uq":false,"fk":null},{"n":"icon_url","t":"text","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"is_active","t":"boolean","r":true,"g":false,"d":"true","pk":false,"uq":false,"fk":null}]},{"tbl":"companies","idx":3,"c":[{"n":"id","t":"uuid","r":true,"g":false,"d":"uuidv7()","pk":true,"uq":false,"fk":null},{"n":"legal_name","t":"character varying(255)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"brand_name","t":"character varying(255)","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"tax_id","t":"character varying(16)","r":true,"g":false,"d":null,"pk":false,"uq":true,"fk":null},{"n":"type","t":"company_type","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"status","t":"company_status","r":true,"g":false,"d":"'pending'::company_status","pk":false,"uq":false,"fk":null},{"n":"email","t":"citext","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"phone","t":"character varying(32)","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"legal_address","t":"text","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"bank_account","t":"character varying(34)","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"logo_url","t":"text","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"vat_payer","t":"boolean","r":true,"g":false,"d":"true","pk":false,"uq":false,"fk":null},{"n":"approved_at","t":"timestamp with time zone","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"created_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null},{"n":"updated_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null},{"n":"deleted_at","t":"timestamp with time zone","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null}]},{"tbl":"integration_connections","idx":2,"c":[{"n":"id","t":"uuid","r":true,"g":false,"d":"uuidv7()","pk":true,"uq":false,"fk":null},{"n":"company_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":true,"fk":"companies"},{"n":"provider","t":"integration_provider","r":true,"g":false,"d":null,"pk":false,"uq":true,"fk":null},{"n":"base_url","t":"text","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"credentials_encrypted","t":"bytea","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"settings","t":"jsonb","r":true,"g":false,"d":"'{}'::jsonb","pk":false,"uq":false,"fk":null},{"n":"is_active","t":"boolean","r":true,"g":false,"d":"true","pk":false,"uq":false,"fk":null},{"n":"last_sync_at","t":"timestamp with time zone","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"created_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null},{"n":"updated_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null}]},{"tbl":"integration_sync_runs","idx":2,"c":[{"n":"id","t":"uuid","r":true,"g":false,"d":"uuidv7()","pk":true,"uq":false,"fk":null},{"n":"connection_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":"integration_connections"},{"n":"entity","t":"sync_entity","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"status","t":"sync_status","r":true,"g":false,"d":"'running'::sync_status","pk":false,"uq":false,"fk":null},{"n":"started_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null},{"n":"finished_at","t":"timestamp with time zone","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"records_processed","t":"integer","r":true,"g":false,"d":"0","pk":false,"uq":false,"fk":null},{"n":"records_failed","t":"integer","r":true,"g":false,"d":"0","pk":false,"uq":false,"fk":null},{"n":"error_message","t":"text","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null}]},{"tbl":"inventory","idx":3,"c":[{"n":"id","t":"uuid","r":true,"g":false,"d":"uuidv7()","pk":true,"uq":false,"fk":null},{"n":"warehouse_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":true,"fk":"warehouses"},{"n":"product_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":true,"fk":"products"},{"n":"quantity_on_hand","t":"numeric(14,3)","r":true,"g":false,"d":"0","pk":false,"uq":false,"fk":null},{"n":"quantity_reserved","t":"numeric(14,3)","r":true,"g":false,"d":"0","pk":false,"uq":false,"fk":null},{"n":"quantity_available","t":"numeric(14,3)","r":false,"g":true,"d":"(quantity_on_hand - quantity_reserved)","pk":false,"uq":false,"fk":null},{"n":"reorder_level","t":"numeric(14,3)","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"last_synced_at","t":"timestamp with time zone","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"updated_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null}]},{"tbl":"notifications","idx":2,"c":[{"n":"id","t":"uuid","r":true,"g":false,"d":"uuidv7()","pk":true,"uq":false,"fk":null},{"n":"user_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":"users"},{"n":"type","t":"character varying(60)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"title","t":"character varying(200)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"body","t":"text","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"payload","t":"jsonb","r":true,"g":false,"d":"'{}'::jsonb","pk":false,"uq":false,"fk":null},{"n":"read_at","t":"timestamp with time zone","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"created_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null}]},{"tbl":"order_items","idx":3,"c":[{"n":"id","t":"uuid","r":true,"g":false,"d":"uuidv7()","pk":true,"uq":false,"fk":null},{"n":"order_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":"orders"},{"n":"product_id","t":"uuid","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":"products"},{"n":"product_name","t":"character varying(255)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"sku","t":"character varying(64)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"barcode","t":"character varying(32)","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"unit","t":"unit_of_measure","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"quantity","t":"numeric(12,3)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"unit_price","t":"numeric(14,4)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"discount_percent","t":"numeric(5,2)","r":true,"g":false,"d":"0","pk":false,"uq":false,"fk":null},{"n":"vat_rate","t":"numeric(5,2)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"line_net","t":"numeric(14,2)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"line_vat","t":"numeric(14,2)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"line_total","t":"numeric(14,2)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null}]},{"tbl":"order_status_history","idx":2,"c":[{"n":"id","t":"uuid","r":true,"g":false,"d":"uuidv7()","pk":true,"uq":false,"fk":null},{"n":"order_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":"orders"},{"n":"from_status","t":"order_status","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"to_status","t":"order_status","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"changed_by","t":"uuid","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":"users"},{"n":"note","t":"text","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"created_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null}]},{"tbl":"orders","idx":5,"c":[{"n":"id","t":"uuid","r":true,"g":false,"d":"uuidv7()","pk":true,"uq":false,"fk":null},{"n":"order_number","t":"character varying(32)","r":true,"g":false,"d":null,"pk":false,"uq":true,"fk":null},{"n":"retailer_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":"companies"},{"n":"distributor_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":"companies"},{"n":"placed_by","t":"uuid","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":"users"},{"n":"delivery_address_id","t":"uuid","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":"addresses"},{"n":"warehouse_id","t":"uuid","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":"warehouses"},{"n":"status","t":"order_status","r":true,"g":false,"d":"'draft'::order_status","pk":false,"uq":false,"fk":null},{"n":"payment_status","t":"payment_status","r":true,"g":false,"d":"'unpaid'::payment_status","pk":false,"uq":false,"fk":null},{"n":"currency","t":"character(3)","r":true,"g":false,"d":"'GEL'::bpchar","pk":false,"uq":false,"fk":null},{"n":"subtotal","t":"numeric(14,2)","r":true,"g":false,"d":"0","pk":false,"uq":false,"fk":null},{"n":"discount_total","t":"numeric(14,2)","r":true,"g":false,"d":"0","pk":false,"uq":false,"fk":null},{"n":"vat_total","t":"numeric(14,2)","r":true,"g":false,"d":"0","pk":false,"uq":false,"fk":null},{"n":"total","t":"numeric(14,2)","r":true,"g":false,"d":"0","pk":false,"uq":false,"fk":null},{"n":"payment_term_days","t":"smallint","r":true,"g":false,"d":"0","pk":false,"uq":false,"fk":null},{"n":"due_date","t":"date","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"requested_delivery_date","t":"date","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"customer_note","t":"text","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"internal_note","t":"text","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"placed_at","t":"timestamp with time zone","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"confirmed_at","t":"timestamp with time zone","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"shipped_at","t":"timestamp with time zone","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"delivered_at","t":"timestamp with time zone","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"cancelled_at","t":"timestamp with time zone","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"cancel_reason","t":"text","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"created_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null},{"n":"updated_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null}]},{"tbl":"partnerships","idx":3,"c":[{"n":"id","t":"uuid","r":true,"g":false,"d":"uuidv7()","pk":true,"uq":false,"fk":null},{"n":"distributor_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":true,"fk":"companies"},{"n":"retailer_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":true,"fk":"companies"},{"n":"status","t":"partnership_status","r":true,"g":false,"d":"'pending'::partnership_status","pk":false,"uq":false,"fk":null},{"n":"price_list_id","t":"uuid","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":"price_lists"},{"n":"credit_limit","t":"numeric(14,2)","r":true,"g":false,"d":"0","pk":false,"uq":false,"fk":null},{"n":"payment_term_days","t":"smallint","r":true,"g":false,"d":"0","pk":false,"uq":false,"fk":null},{"n":"discount_percent","t":"numeric(5,2)","r":true,"g":false,"d":"0","pk":false,"uq":false,"fk":null},{"n":"requested_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null},{"n":"approved_at","t":"timestamp with time zone","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"approved_by","t":"uuid","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":"users"},{"n":"note","t":"text","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"created_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null},{"n":"updated_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null}]},{"tbl":"payments","idx":2,"c":[{"n":"id","t":"uuid","r":true,"g":false,"d":"uuidv7()","pk":true,"uq":false,"fk":null},{"n":"order_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":"orders"},{"n":"amount","t":"numeric(14,2)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"method","t":"payment_method","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"reference","t":"character varying(100)","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"paid_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null},{"n":"recorded_by","t":"uuid","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":"users"},{"n":"note","t":"text","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null}]},{"tbl":"permissions","idx":2,"c":[{"n":"id","t":"smallint","r":true,"g":false,"d":null,"pk":true,"uq":false,"fk":null},{"n":"code","t":"character varying(100)","r":true,"g":false,"d":null,"pk":false,"uq":true,"fk":null},{"n":"description","t":"text","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null}]},{"tbl":"price_list_items","idx":3,"c":[{"n":"id","t":"uuid","r":true,"g":false,"d":"uuidv7()","pk":true,"uq":false,"fk":null},{"n":"price_list_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":true,"fk":"price_lists"},{"n":"product_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":true,"fk":"products"},{"n":"min_quantity","t":"numeric(12,3)","r":true,"g":false,"d":"1","pk":false,"uq":true,"fk":null},{"n":"unit_price","t":"numeric(14,4)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"updated_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null}]},{"tbl":"price_lists","idx":3,"c":[{"n":"id","t":"uuid","r":true,"g":false,"d":"uuidv7()","pk":true,"uq":false,"fk":null},{"n":"distributor_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":true,"fk":"companies"},{"n":"name","t":"character varying(150)","r":true,"g":false,"d":null,"pk":false,"uq":true,"fk":null},{"n":"currency","t":"character(3)","r":true,"g":false,"d":"'GEL'::bpchar","pk":false,"uq":false,"fk":null},{"n":"is_default","t":"boolean","r":true,"g":false,"d":"false","pk":false,"uq":false,"fk":null},{"n":"valid_from","t":"date","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"valid_to","t":"date","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"is_active","t":"boolean","r":true,"g":false,"d":"true","pk":false,"uq":false,"fk":null},{"n":"created_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null},{"n":"updated_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null}]},{"tbl":"product_images","idx":2,"c":[{"n":"id","t":"uuid","r":true,"g":false,"d":"uuidv7()","pk":true,"uq":false,"fk":null},{"n":"product_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":"products"},{"n":"url","t":"text","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"alt_text","t":"character varying(255)","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"sort_order","t":"smallint","r":true,"g":false,"d":"0","pk":false,"uq":false,"fk":null},{"n":"is_primary","t":"boolean","r":true,"g":false,"d":"false","pk":false,"uq":false,"fk":null}]},{"tbl":"products","idx":7,"c":[{"n":"id","t":"uuid","r":true,"g":false,"d":"uuidv7()","pk":true,"uq":false,"fk":null},{"n":"distributor_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":true,"fk":"companies"},{"n":"category_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":"categories"},{"n":"brand_id","t":"uuid","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":"brands"},{"n":"sku","t":"character varying(64)","r":true,"g":false,"d":null,"pk":false,"uq":true,"fk":null},{"n":"barcode","t":"character varying(32)","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"name","t":"character varying(255)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"name_en","t":"character varying(255)","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"description","t":"text","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"unit","t":"unit_of_measure","r":true,"g":false,"d":"'pcs'::unit_of_measure","pk":false,"uq":false,"fk":null},{"n":"units_per_case","t":"integer","r":true,"g":false,"d":"1","pk":false,"uq":false,"fk":null},{"n":"min_order_qty","t":"numeric(12,3)","r":true,"g":false,"d":"1","pk":false,"uq":false,"fk":null},{"n":"weight_grams","t":"integer","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"vat_rate","t":"numeric(5,2)","r":true,"g":false,"d":"18.00","pk":false,"uq":false,"fk":null},{"n":"is_active","t":"boolean","r":true,"g":false,"d":"true","pk":false,"uq":false,"fk":null},{"n":"erp_external_id","t":"character varying(64)","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"created_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null},{"n":"updated_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null},{"n":"deleted_at","t":"timestamp with time zone","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null}]},{"tbl":"refresh_tokens","idx":5,"c":[{"n":"id","t":"uuid","r":true,"g":false,"d":"uuidv7()","pk":true,"uq":false,"fk":null},{"n":"user_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":"users"},{"n":"token_hash","t":"bytea","r":true,"g":false,"d":null,"pk":false,"uq":true,"fk":null},{"n":"family_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"issued_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null},{"n":"expires_at","t":"timestamp with time zone","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"revoked_at","t":"timestamp with time zone","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"revoked_reason","t":"revoke_reason","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"replaced_by_id","t":"uuid","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":"refresh_tokens"},{"n":"user_agent","t":"text","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"ip_address","t":"inet","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"device_label","t":"character varying(120)","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null}]},{"tbl":"role_permissions","idx":1,"c":[{"n":"role_id","t":"smallint","r":true,"g":false,"d":null,"pk":true,"uq":false,"fk":"roles"},{"n":"permission_id","t":"smallint","r":true,"g":false,"d":null,"pk":true,"uq":false,"fk":"permissions"}]},{"tbl":"roles","idx":2,"c":[{"n":"id","t":"smallint","r":true,"g":false,"d":null,"pk":true,"uq":false,"fk":null},{"n":"code","t":"character varying(50)","r":true,"g":false,"d":null,"pk":false,"uq":true,"fk":null},{"n":"name","t":"character varying(100)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"description","t":"text","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"is_system","t":"boolean","r":true,"g":false,"d":"false","pk":false,"uq":false,"fk":null}]},{"tbl":"user_roles","idx":1,"c":[{"n":"user_id","t":"uuid","r":true,"g":false,"d":null,"pk":true,"uq":false,"fk":"users"},{"n":"role_id","t":"smallint","r":true,"g":false,"d":null,"pk":true,"uq":false,"fk":"roles"},{"n":"granted_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null},{"n":"granted_by","t":"uuid","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":"users"}]},{"tbl":"users","idx":3,"c":[{"n":"id","t":"uuid","r":true,"g":false,"d":"uuidv7()","pk":true,"uq":false,"fk":null},{"n":"company_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":"companies"},{"n":"email","t":"citext","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"phone","t":"character varying(32)","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"password_hash","t":"text","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"security_stamp","t":"uuid","r":true,"g":false,"d":"gen_random_uuid()","pk":false,"uq":false,"fk":null},{"n":"first_name","t":"character varying(100)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"last_name","t":"character varying(100)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"is_active","t":"boolean","r":true,"g":false,"d":"true","pk":false,"uq":false,"fk":null},{"n":"email_confirmed_at","t":"timestamp with time zone","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"last_login_at","t":"timestamp with time zone","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"failed_login_attempts","t":"smallint","r":true,"g":false,"d":"0","pk":false,"uq":false,"fk":null},{"n":"locked_until","t":"timestamp with time zone","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"created_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null},{"n":"updated_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null},{"n":"deleted_at","t":"timestamp with time zone","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null}]},{"tbl":"warehouses","idx":2,"c":[{"n":"id","t":"uuid","r":true,"g":false,"d":"uuidv7()","pk":true,"uq":false,"fk":null},{"n":"distributor_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":true,"fk":"companies"},{"n":"name","t":"character varying(150)","r":true,"g":false,"d":null,"pk":false,"uq":true,"fk":null},{"n":"address","t":"text","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"city","t":"character varying(100)","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"erp_external_id","t":"character varying(64)","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"is_active","t":"boolean","r":true,"g":false,"d":"true","pk":false,"uq":false,"fk":null}]},{"tbl":"waybill_items","idx":2,"c":[{"n":"id","t":"uuid","r":true,"g":false,"d":"uuidv7()","pk":true,"uq":false,"fk":null},{"n":"waybill_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":"waybills"},{"n":"order_item_id","t":"uuid","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":"order_items"},{"n":"rs_goods_id","t":"bigint","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"name","t":"character varying(255)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"unit","t":"character varying(20)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"barcode","t":"character varying(32)","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"quantity","t":"numeric(12,3)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"unit_price","t":"numeric(14,4)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"amount","t":"numeric(14,2)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null}]},{"tbl":"waybills","idx":3,"c":[{"n":"id","t":"uuid","r":true,"g":false,"d":"uuidv7()","pk":true,"uq":false,"fk":null},{"n":"order_id","t":"uuid","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":"orders"},{"n":"status","t":"waybill_status","r":true,"g":false,"d":"'draft'::waybill_status","pk":false,"uq":false,"fk":null},{"n":"rs_waybill_id","t":"bigint","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"waybill_number","t":"character varying(50)","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"waybill_type","t":"smallint","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"seller_tax_id","t":"character varying(16)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"buyer_tax_id","t":"character varying(16)","r":true,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"start_address","t":"text","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"end_address","t":"text","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"driver_name","t":"character varying(150)","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"driver_tax_id","t":"character varying(16)","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"car_number","t":"character varying(20)","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"transport_cost","t":"numeric(14,2)","r":true,"g":false,"d":"0","pk":false,"uq":false,"fk":null},{"n":"activated_at","t":"timestamp with time zone","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"closed_at","t":"timestamp with time zone","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"request_payload","t":"jsonb","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"response_payload","t":"jsonb","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"error_message","t":"text","r":false,"g":false,"d":null,"pk":false,"uq":false,"fk":null},{"n":"created_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null},{"n":"updated_at","t":"timestamp with time zone","r":true,"g":false,"d":"now()","pk":false,"uq":false,"fk":null}]}];
+
+const DOMAINS = [
+  {id:"auth",     name:"Identity & access", color:"var(--d-auth)",
+   intro:"Companies are the tenants; every user belongs to exactly one. Roles and permissions are data rather than hard-coded strings, so the admin panel can grant a sales manager the right to confirm orders without a redeploy. A retailer sees a distributor's prices only through an approved partnership.",
+   tables:["companies","users","roles","permissions","role_permissions","user_roles","refresh_tokens","account_tokens","partnerships","addresses"]},
+  {id:"catalog",  name:"Catalog, pricing & stock", color:"var(--d-catalog)",
+   intro:"Categories and brands are shared across the platform so a retailer can browse one taxonomy; products, price lists, warehouses and stock all belong to a single distributor. Tiered pricing is modelled as quantity breaks, which is how B2B pricing actually works.",
+   tables:["categories","brands","products","product_images","price_lists","price_list_items","warehouses","inventory"]},
+  {id:"orders",   name:"Cart & orders", color:"var(--d-order)",
+   intro:"A cart is scoped to one retailer-distributor pair, because an order cannot span two suppliers. Money is numeric, never float, and stored both per line and rolled up on the order so a historical total never has to be recomputed from changed data.",
+   tables:["carts","cart_items","orders","order_items","order_status_history","payments"]},
+  {id:"integr",   name:"Integrations", color:"var(--d-integr)",
+   intro:"RS.ge and the ERP systems are external services that will be slow or down at some point, so every exchange is recorded: raw request and response payloads on waybills for audit, and a run log per sync so a failed overnight import is visible the next morning instead of silent.",
+   tables:["integration_connections","integration_sync_runs","waybills","waybill_items"]},
+  {id:"platform", name:"Platform services", color:"var(--d-platform)",
+   intro:"Cross-cutting tables that belong to no single domain.",
+   tables:["notifications","audit_logs"]}
+];
+
+const NOTES = {
+  companies:"Tenant root. One row per legal entity, keyed by its Georgian tax ID. type decides whether it sells, buys, or both.",
+  users:"Staff of one company. Soft-deleted, so an order's placed_by stays resolvable after someone leaves.",
+  roles:"Named role, seeded with five system roles. Not per-company: the set is fixed, the grants are not.",
+  permissions:"Atomic capability such as orders.approve. Checked in the API as a policy.",
+  role_permissions:"Which capabilities a role carries. Join table, composite PK.",
+  user_roles:"Which roles a user holds, plus who granted them and when.",
+  refresh_tokens:"Hashed refresh tokens with rotation family and reuse detection. See the diagram above.",
+  account_tokens:"Single-use tokens for email verification, password reset and staff invitations.",
+  partnerships:"The trading relationship. Carries the credit limit, payment terms and which price list the retailer sees.",
+  addresses:"Delivery and legal addresses per company. One default each, enforced by a partial unique index.",
+
+  categories:"Global tree with a materialized path, so a subtree query is one LIKE on an indexed column.",
+  brands:"Shared brand registry, so the same brand is not duplicated per distributor.",
+  products:"Owned by one distributor. units_per_case and min_order_qty are what make it a B2B catalog rather than a retail one. Full-text indexed on name.",
+  product_images:"Ordered gallery; at most one primary per product.",
+  price_lists:"A distributor may run several — default, VIP, regional — and attach one per partnership.",
+  price_list_items:"Tiered price: one row per quantity break. The lookup is 'highest min_quantity at or below the ordered amount'.",
+  warehouses:"Stock locations, mapped to their ERP id for syncing.",
+  inventory:"Per warehouse and product. quantity_available is a generated column, so reserved stock can never be sold twice.",
+
+  carts:"One active cart per retailer, distributor and user, enforced by a partial unique index.",
+  cart_items:"Holds a price snapshot that is re-validated at checkout, so a stale tab cannot lock in an old price.",
+  orders:"The transaction record. Totals are stored, not derived. Indexed for both sides' order lists and for overdue chasing.",
+  order_items:"Line items with full snapshots of product name, SKU, price and VAT rate.",
+  order_status_history:"Append-only transition log: who moved the order, when, and why.",
+  payments:"Partial payments allowed; the order's payment_status is the roll-up.",
+
+  integration_connections:"One row per company and provider. Credentials are an encrypted blob; the key lives outside the database.",
+  integration_sync_runs:"Per-run log of every ERP import, with counts and the error message when it fails.",
+  waybills:"RS.ge waybill for an order. Stores the raw request and response for audit and for debugging their API.",
+  waybill_items:"Goods lines sent to RS.ge, linked back to the order items they came from.",
+
+  notifications:"In-app notifications. Partial index on unread, which is the only query the bell icon makes.",
+  audit_logs:"Who changed what, with a JSONB diff. Required reading material for the security chapter."
+};
+
+const byName = Object.fromEntries(SCHEMA.map(t => [t.tbl, t]));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function shortDefault(d){
+  if(!d) return "";
+  if(d.includes("uuidv7")) return "uuidv7()";
+  if(d.includes("gen_random_uuid")) return "random";
+  if(d.startsWith("now()")) return "now()";
+  if(d.includes("nextval")) return "identity";
+  let v = d.replace(/::[a-z_ ()0-9,]+/gi, "").replace(/'/g, "");
+  return v.length > 16 ? "" : v;
+}
+
+function cardHTML(t, color){
+  const cols = t.c.map(c => {
+    const badges = [];
+    if(c.pk) badges.push('<span class="b pk">pk</span>');
+    if(c.uq && !c.pk) badges.push('<span class="b uq">unique</span>');
+    if(c.g)  badges.push('<span class="b gen">generated</span>');
+    if(c.fk) badges.push(`<span class="b fk">&rarr; ${esc(c.fk)}</span>`);
+    const d = shortDefault(c.d);
+    if(d) badges.push(`<span class="dflt">= ${esc(d)}</span>`);
+    return `<div class="col" data-col="${esc(c.n)}">
+      <span class="cn${c.r && !c.pk ? " req" : ""}">${esc(c.n)}</span>
+      <span class="ct">${esc(c.t)}</span>
+      ${badges.length ? `<span class="meta">${badges.join("")}</span>` : ""}
+    </div>`;
+  }).join("");
+  return `<article class="card" data-table="${esc(t.tbl)}" style="--dom:${color}">
+    <header>
+      <span class="dot" style="background:${color}"></span>
+      <h3>${esc(t.tbl)}</h3>
+      <span class="idx">${t.c.length} cols &middot; ${t.idx} idx</span>
+    </header>
+    ${NOTES[t.tbl] ? `<p class="note">${esc(NOTES[t.tbl])}</p>` : ""}
+    <div class="cols">${cols}</div>
+  </article>`;
+}
+
+document.getElementById("domains").innerHTML = DOMAINS.map(d => `
+  <section id="${d.id}">
+    <div class="sec-head">
+      <h2>${d.name}</h2>
+      <span class="tag">${d.tables.length} tables</span>
+    </div>
+    <p class="sec-intro">${d.intro}</p>
+    <div class="grid">
+      ${d.tables.map(n => byName[n] ? cardHTML(byName[n], d.color) : "").join("")}
+    </div>
+  </section>`).join("");
+
+document.getElementById("nav").innerHTML =
+  `<a href="#tokens"><span class="dot" style="background:var(--accent)"></span>Refresh tokens</a>
+   <a href="#spine"><span class="dot" style="background:var(--accent)"></span>Order write path</a>` +
+  DOMAINS.map(d => `<a href="#${d.id}"><span class="dot" style="background:${d.color}"></span>${d.name}<span class="n">${d.tables.length}</span></a>`).join("") +
+  `<a href="#notes"><span class="dot" style="background:var(--muted)"></span>Implementation notes</a>`;
+
+const filter = document.getElementById("filter");
+const countEl = document.getElementById("filterCount");
+const emptyEl = document.getElementById("empty");
+
+filter.addEventListener("input", () => {
+  const q = filter.value.trim().toLowerCase();
+  let shown = 0;
+  document.querySelectorAll(".card").forEach(card => {
+    const name = card.dataset.table;
+    let match = !q || name.includes(q);
+    let colHit = false;
+    card.querySelectorAll(".col").forEach(col => {
+      const hit = q && col.dataset.col.toLowerCase().includes(q);
+      col.classList.toggle("hit", !!hit);
+      if(hit) colHit = true;
+    });
+    match = match || colHit;
+    card.hidden = !match;
+    card.classList.toggle("focus", !!q && match);
+    if(match) shown++;
+  });
+  document.querySelectorAll("#domains section").forEach(sec => {
+    sec.hidden = ![...sec.querySelectorAll(".card")].some(c => !c.hidden);
+  });
+  countEl.textContent = q ? `${shown} of 30 tables match` : "30 tables shown";
+  emptyEl.style.display = shown === 0 ? "block" : "none";
+});
+</script>

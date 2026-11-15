@@ -1,0 +1,12 @@
+**/bin/
+**/obj/
+.git/
+.idea/
+.vs/
+tests/
+docs/
+db/
+docker/
+*.pgerd
+.env
+README.md

@@ -1,0 +1,415 @@
+// ============================================================================
+// Restock - B2B distribution platform
+// Paste into https://dbdiagram.io to get a printable ERD for the thesis doc.
+// Source of truth is 01_schema.sql - keep this file in sync by hand.
+// ============================================================================
+
+Project Restock {
+  database_type: 'PostgreSQL'
+  Note: 'B2B distribution marketplace: distributors publish catalogs, retailers order.'
+}
+
+// ---------------------------------------------------------------- identity
+Table companies {
+  id uuid [pk, default: `uuidv7()`]
+  legal_name varchar(255) [not null]
+  brand_name varchar(255)
+  tax_id varchar(16) [not null, unique, note: 'sakidentifikacio kodi']
+  type company_type [not null]
+  status company_status [not null, default: 'pending']
+  email citext
+  phone varchar(32)
+  legal_address text
+  bank_account varchar(34)
+  logo_url text
+  vat_payer boolean [not null, default: true]
+  approved_at timestamptz
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  deleted_at timestamptz
+}
+
+Table users {
+  id uuid [pk, default: `uuidv7()`]
+  company_id uuid [not null, ref: > companies.id]
+  email citext [not null, unique]
+  phone varchar(32)
+  password_hash text [not null]
+  security_stamp uuid [not null, note: 'bump to invalidate every issued token']
+  first_name varchar(100) [not null]
+  last_name varchar(100) [not null]
+  is_active boolean [not null, default: true]
+  email_confirmed_at timestamptz
+  last_login_at timestamptz
+  failed_login_attempts smallint [not null, default: 0]
+  locked_until timestamptz
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  deleted_at timestamptz
+}
+
+Table roles {
+  id smallint [pk, increment]
+  code varchar(50) [not null, unique]
+  name varchar(100) [not null]
+  description text
+  is_system boolean [not null, default: false]
+}
+
+Table permissions {
+  id smallint [pk, increment]
+  code varchar(100) [not null, unique]
+  description text
+}
+
+Table role_permissions {
+  role_id smallint [ref: > roles.id]
+  permission_id smallint [ref: > permissions.id]
+  indexes { (role_id, permission_id) [pk] }
+}
+
+Table user_roles {
+  user_id uuid [ref: > users.id]
+  role_id smallint [ref: > roles.id]
+  granted_at timestamptz [not null]
+  granted_by uuid [ref: > users.id]
+  indexes { (user_id, role_id) [pk] }
+}
+
+Table refresh_tokens {
+  id uuid [pk, default: `uuidv7()`]
+  user_id uuid [not null, ref: > users.id]
+  token_hash bytea [not null, unique, note: 'SHA-256 of the raw token, 32 bytes']
+  family_id uuid [not null, note: 'one login session = one rotation family']
+  issued_at timestamptz [not null]
+  expires_at timestamptz [not null]
+  revoked_at timestamptz
+  revoked_reason revoke_reason
+  replaced_by_id uuid [ref: > refresh_tokens.id, note: 'rotation chain']
+  user_agent text
+  ip_address inet
+  device_label varchar(120)
+}
+
+Table account_tokens {
+  id uuid [pk, default: `uuidv7()`]
+  user_id uuid [not null, ref: > users.id]
+  purpose account_token_purpose [not null]
+  token_hash bytea [not null, unique]
+  expires_at timestamptz [not null]
+  consumed_at timestamptz
+  created_at timestamptz [not null]
+}
+
+Table partnerships {
+  id uuid [pk, default: `uuidv7()`]
+  distributor_id uuid [not null, ref: > companies.id]
+  retailer_id uuid [not null, ref: > companies.id]
+  status partnership_status [not null, default: 'pending']
+  price_list_id uuid [ref: > price_lists.id]
+  credit_limit "numeric(14,2)" [not null, default: 0]
+  payment_term_days smallint [not null, default: 0]
+  discount_percent "numeric(5,2)" [not null, default: 0]
+  requested_at timestamptz [not null]
+  approved_at timestamptz
+  approved_by uuid [ref: > users.id]
+  note text
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes { (distributor_id, retailer_id) [unique] }
+}
+
+Table addresses {
+  id uuid [pk, default: `uuidv7()`]
+  company_id uuid [not null, ref: > companies.id]
+  label varchar(100) [not null]
+  line1 text [not null]
+  line2 text
+  city varchar(100) [not null]
+  region varchar(100)
+  postal_code varchar(20)
+  latitude "numeric(9,6)"
+  longitude "numeric(9,6)"
+  contact_name varchar(150)
+  contact_phone varchar(32)
+  is_default boolean [not null, default: false]
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null]
+}
+
+// ----------------------------------------------------------------- catalog
+Table categories {
+  id uuid [pk, default: `uuidv7()`]
+  parent_id uuid [ref: > categories.id]
+  name varchar(150) [not null]
+  slug varchar(150) [not null, unique]
+  path text [not null, note: 'materialized path, /beverages/water']
+  sort_order smallint [not null, default: 0]
+  icon_url text
+  is_active boolean [not null, default: true]
+}
+
+Table brands {
+  id uuid [pk, default: `uuidv7()`]
+  name varchar(150) [not null, unique]
+  slug varchar(150) [not null, unique]
+  logo_url text
+}
+
+Table products {
+  id uuid [pk, default: `uuidv7()`]
+  distributor_id uuid [not null, ref: > companies.id]
+  category_id uuid [not null, ref: > categories.id]
+  brand_id uuid [ref: > brands.id]
+  sku varchar(64) [not null]
+  barcode varchar(32)
+  name varchar(255) [not null]
+  name_en varchar(255)
+  description text
+  unit unit_of_measure [not null, default: 'pcs']
+  units_per_case integer [not null, default: 1]
+  min_order_qty "numeric(12,3)" [not null, default: 1]
+  weight_grams integer
+  vat_rate "numeric(5,2)" [not null, default: 18.00]
+  is_active boolean [not null, default: true]
+  erp_external_id varchar(64) [note: 'id in FINA / Optimo']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  deleted_at timestamptz
+  indexes { (distributor_id, sku) [unique] }
+}
+
+Table product_images {
+  id uuid [pk, default: `uuidv7()`]
+  product_id uuid [not null, ref: > products.id]
+  url text [not null]
+  alt_text varchar(255)
+  sort_order smallint [not null, default: 0]
+  is_primary boolean [not null, default: false]
+}
+
+Table price_lists {
+  id uuid [pk, default: `uuidv7()`]
+  distributor_id uuid [not null, ref: > companies.id]
+  name varchar(150) [not null]
+  currency char(3) [not null, default: 'GEL']
+  is_default boolean [not null, default: false]
+  valid_from date
+  valid_to date
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes { (distributor_id, name) [unique] }
+}
+
+Table price_list_items {
+  id uuid [pk, default: `uuidv7()`]
+  price_list_id uuid [not null, ref: > price_lists.id]
+  product_id uuid [not null, ref: > products.id]
+  min_quantity "numeric(12,3)" [not null, default: 1, note: 'quantity break']
+  unit_price "numeric(14,4)" [not null, note: 'net, VAT excluded']
+  updated_at timestamptz [not null]
+  indexes { (price_list_id, product_id, min_quantity) [unique] }
+}
+
+Table warehouses {
+  id uuid [pk, default: `uuidv7()`]
+  distributor_id uuid [not null, ref: > companies.id]
+  name varchar(150) [not null]
+  address text
+  city varchar(100)
+  erp_external_id varchar(64)
+  is_active boolean [not null, default: true]
+  indexes { (distributor_id, name) [unique] }
+}
+
+Table inventory {
+  id uuid [pk, default: `uuidv7()`]
+  warehouse_id uuid [not null, ref: > warehouses.id]
+  product_id uuid [not null, ref: > products.id]
+  quantity_on_hand "numeric(14,3)" [not null, default: 0]
+  quantity_reserved "numeric(14,3)" [not null, default: 0]
+  quantity_available "numeric(14,3)" [note: 'GENERATED: on_hand - reserved']
+  reorder_level "numeric(14,3)"
+  last_synced_at timestamptz
+  updated_at timestamptz [not null]
+  indexes { (warehouse_id, product_id) [unique] }
+}
+
+// ------------------------------------------------------------------ orders
+Table carts {
+  id uuid [pk, default: `uuidv7()`]
+  retailer_id uuid [not null, ref: > companies.id]
+  distributor_id uuid [not null, ref: > companies.id]
+  created_by uuid [not null, ref: > users.id]
+  status cart_status [not null, default: 'active']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table cart_items {
+  id uuid [pk, default: `uuidv7()`]
+  cart_id uuid [not null, ref: > carts.id]
+  product_id uuid [not null, ref: > products.id]
+  quantity "numeric(12,3)" [not null]
+  unit_price "numeric(14,4)" [not null]
+  added_at timestamptz [not null]
+  indexes { (cart_id, product_id) [unique] }
+}
+
+Table orders {
+  id uuid [pk, default: `uuidv7()`]
+  order_number varchar(32) [not null, unique]
+  retailer_id uuid [not null, ref: > companies.id]
+  distributor_id uuid [not null, ref: > companies.id]
+  placed_by uuid [ref: > users.id]
+  delivery_address_id uuid [ref: > addresses.id]
+  warehouse_id uuid [ref: > warehouses.id]
+  status order_status [not null, default: 'draft']
+  payment_status payment_status [not null, default: 'unpaid']
+  currency char(3) [not null, default: 'GEL']
+  subtotal "numeric(14,2)" [not null, default: 0]
+  discount_total "numeric(14,2)" [not null, default: 0]
+  vat_total "numeric(14,2)" [not null, default: 0]
+  total "numeric(14,2)" [not null, default: 0]
+  payment_term_days smallint [not null, default: 0]
+  due_date date
+  requested_delivery_date date
+  customer_note text
+  internal_note text
+  placed_at timestamptz
+  confirmed_at timestamptz
+  shipped_at timestamptz
+  delivered_at timestamptz
+  cancelled_at timestamptz
+  cancel_reason text
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table order_items {
+  id uuid [pk, default: `uuidv7()`]
+  order_id uuid [not null, ref: > orders.id]
+  product_id uuid [ref: > products.id]
+  product_name varchar(255) [not null, note: 'snapshot']
+  sku varchar(64) [not null, note: 'snapshot']
+  barcode varchar(32)
+  unit unit_of_measure [not null]
+  quantity "numeric(12,3)" [not null]
+  unit_price "numeric(14,4)" [not null]
+  discount_percent "numeric(5,2)" [not null, default: 0]
+  vat_rate "numeric(5,2)" [not null]
+  line_net "numeric(14,2)" [not null]
+  line_vat "numeric(14,2)" [not null]
+  line_total "numeric(14,2)" [not null]
+}
+
+Table order_status_history {
+  id uuid [pk, default: `uuidv7()`]
+  order_id uuid [not null, ref: > orders.id]
+  from_status order_status
+  to_status order_status [not null]
+  changed_by uuid [ref: > users.id]
+  note text
+  created_at timestamptz [not null]
+}
+
+Table payments {
+  id uuid [pk, default: `uuidv7()`]
+  order_id uuid [not null, ref: > orders.id]
+  amount "numeric(14,2)" [not null]
+  method payment_method [not null]
+  reference varchar(100)
+  paid_at timestamptz [not null]
+  recorded_by uuid [ref: > users.id]
+  note text
+}
+
+// ------------------------------------------------------------ integrations
+Table integration_connections {
+  id uuid [pk, default: `uuidv7()`]
+  company_id uuid [not null, ref: > companies.id]
+  provider integration_provider [not null]
+  base_url text
+  credentials_encrypted bytea [not null, note: 'AES blob, key lives outside the DB']
+  settings jsonb [not null]
+  is_active boolean [not null, default: true]
+  last_sync_at timestamptz
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes { (company_id, provider) [unique] }
+}
+
+Table integration_sync_runs {
+  id uuid [pk, default: `uuidv7()`]
+  connection_id uuid [not null, ref: > integration_connections.id]
+  entity sync_entity [not null]
+  status sync_status [not null, default: 'running']
+  started_at timestamptz [not null]
+  finished_at timestamptz
+  records_processed integer [not null, default: 0]
+  records_failed integer [not null, default: 0]
+  error_message text
+}
+
+Table waybills {
+  id uuid [pk, default: `uuidv7()`]
+  order_id uuid [not null, ref: > orders.id]
+  status waybill_status [not null, default: 'draft']
+  rs_waybill_id bigint [unique, note: 'id returned by RS.ge']
+  waybill_number varchar(50)
+  waybill_type smallint
+  seller_tax_id varchar(16) [not null]
+  buyer_tax_id varchar(16) [not null]
+  start_address text
+  end_address text
+  driver_name varchar(150)
+  driver_tax_id varchar(16)
+  car_number varchar(20)
+  transport_cost "numeric(14,2)" [not null, default: 0]
+  activated_at timestamptz
+  closed_at timestamptz
+  request_payload jsonb
+  response_payload jsonb
+  error_message text
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table waybill_items {
+  id uuid [pk, default: `uuidv7()`]
+  waybill_id uuid [not null, ref: > waybills.id]
+  order_item_id uuid [ref: > order_items.id]
+  rs_goods_id bigint
+  name varchar(255) [not null]
+  unit varchar(20) [not null]
+  barcode varchar(32)
+  quantity "numeric(12,3)" [not null]
+  unit_price "numeric(14,4)" [not null]
+  amount "numeric(14,2)" [not null]
+}
+
+// --------------------------------------------------------------- platform
+Table notifications {
+  id uuid [pk, default: `uuidv7()`]
+  user_id uuid [not null, ref: > users.id]
+  type varchar(60) [not null]
+  title varchar(200) [not null]
+  body text
+  payload jsonb [not null]
+  read_at timestamptz
+  created_at timestamptz [not null]
+}
+
+Table audit_logs {
+  id uuid [pk, default: `uuidv7()`]
+  actor_id uuid [ref: > users.id]
+  company_id uuid [ref: > companies.id]
+  action varchar(60) [not null]
+  entity_type varchar(60) [not null]
+  entity_id uuid
+  changes jsonb
+  ip_address inet
+  user_agent text
+  created_at timestamptz [not null]
+}

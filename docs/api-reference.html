@@ -1,0 +1,776 @@
+<title>Restock API Surface</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+:root{
+  --ground:#eef1f5; --surface:#ffffff; --surface-2:#f6f8fa;
+  --ink:#141a22; --ink-2:#3c4654; --muted:#68758a;
+  --line:#d8dee7; --line-strong:#b9c3d0;
+  --accent:#3d53b5; --danger:#b03f45; --good:#1a7a5e;
+  --m-get:#2f66b5; --m-post:#1a7a5e; --m-put:#8f6008; --m-patch:#8f6008; --m-del:#b03f45;
+  --d-auth:#4a5cc0; --d-catalog:#0d7a6d; --d-order:#8f6008; --d-integr:#a4454c; --d-platform:#5f6c80;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
+  --sans:"Archivo","Segoe UI",system-ui,sans-serif;
+  --serif:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --r:6px;
+  --shadow:0 1px 2px rgba(20,26,34,.05),0 8px 24px -16px rgba(20,26,34,.22);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ground:#0e1319; --surface:#161d26; --surface-2:#1b232e;
+    --ink:#e4eaf2; --ink-2:#bcc7d6; --muted:#8694a8;
+    --line:#28323f; --line-strong:#3a4756;
+    --accent:#8ba0f0; --danger:#e8878c; --good:#5cc3a1;
+    --m-get:#7fa8e8; --m-post:#5cc3a1; --m-put:#d9a53d; --m-patch:#d9a53d; --m-del:#e8878c;
+    --d-auth:#8c9cf2; --d-catalog:#3fc0ad; --d-order:#d9a53d; --d-integr:#e5868d; --d-platform:#93a3b8;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -18px rgba(0,0,0,.8);
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0e1319; --surface:#161d26; --surface-2:#1b232e;
+  --ink:#e4eaf2; --ink-2:#bcc7d6; --muted:#8694a8;
+  --line:#28323f; --line-strong:#3a4756;
+  --accent:#8ba0f0; --danger:#e8878c; --good:#5cc3a1;
+  --m-get:#7fa8e8; --m-post:#5cc3a1; --m-put:#d9a53d; --m-patch:#d9a53d; --m-del:#e8878c;
+  --d-auth:#8c9cf2; --d-catalog:#3fc0ad; --d-order:#d9a53d; --d-integr:#e5868d; --d-platform:#93a3b8;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -18px rgba(0,0,0,.8);
+}
+
+*{box-sizing:border-box}
+body{background:var(--ground);color:var(--ink);font-family:var(--serif);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:var(--sans);text-wrap:balance;margin:0;line-height:1.18}
+p{margin:0}
+a{color:var(--accent)}
+code,.mono{font-family:var(--mono);font-variant-ligatures:none}
+
+.shell{max-width:1280px;margin:0 auto;padding:0 28px 96px;display:grid;grid-template-columns:216px minmax(0,1fr);gap:48px;align-items:start}
+@media (max-width:980px){.shell{grid-template-columns:1fr;gap:0}}
+
+.masthead{grid-column:1/-1;padding:52px 0 30px;border-bottom:1px solid var(--line-strong)}
+.eyebrow{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:16px}
+.masthead h1{font-size:clamp(34px,5.2vw,52px);font-weight:700;letter-spacing:-.025em}
+.masthead h1 span{color:var(--muted);font-weight:500}
+.lede{font-size:18px;color:var(--ink-2);max-width:63ch;margin-top:16px}
+.stats{display:flex;flex-wrap:wrap;gap:0;margin-top:28px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden}
+.stat{padding:12px 20px;border-right:1px solid var(--line);flex:1 1 auto;min-width:118px}
+.stat:last-child{border-right:0}
+.stat b{display:block;font-family:var(--sans);font-size:24px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat span{font-family:var(--mono);font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted)}
+
+.rail{position:sticky;top:20px;padding-top:36px}
+@media (max-width:980px){.rail{position:static;padding:24px 0 0}}
+.rail h4{font-family:var(--mono);font-size:10.5px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+.rail nav{display:flex;flex-direction:column;gap:1px;margin-bottom:26px}
+.rail a{display:flex;align-items:baseline;gap:9px;text-decoration:none;color:var(--ink-2);font-family:var(--sans);font-size:13.5px;font-weight:500;padding:5px 8px;border-radius:4px}
+.rail a:hover{background:var(--surface);color:var(--ink)}
+.rail a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.rail a .n{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.dot{width:7px;height:7px;border-radius:50%;flex:none;transform:translateY(-1px)}
+#filter{width:100%;font-family:var(--mono);font-size:12.5px;padding:8px 10px;border:1px solid var(--line-strong);border-radius:4px;background:var(--surface);color:var(--ink)}
+#filter:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+.hint{font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-top:7px;line-height:1.5}
+
+main{padding-top:36px;min-width:0}
+section{margin-bottom:56px;scroll-margin-top:20px}
+.sec-head{display:flex;align-items:baseline;gap:12px;margin-bottom:6px;flex-wrap:wrap}
+.sec-head h2{font-size:23px;font-weight:600;letter-spacing:-.015em}
+.sec-head .tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted)}
+.sec-intro{color:var(--ink-2);max-width:66ch;margin-bottom:22px;font-size:15.5px}
+
+/* endpoint groups */
+.group{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+.group > header{padding:10px 14px;background:var(--surface-2);border-bottom:1px solid var(--line);border-left:3px solid var(--dom,var(--line-strong));display:flex;align-items:center;gap:9px}
+.group > header h3{font-family:var(--mono);font-size:13px;font-weight:700}
+.group > header .base{font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:auto}
+.ep{display:grid;grid-template-columns:62px minmax(0,1fr);gap:3px 12px;padding:8px 14px;border-bottom:1px solid var(--line);align-items:baseline}
+.ep:last-child{border-bottom:0}
+.ep.hit{background:color-mix(in srgb,var(--accent) 11%,transparent)}
+.m{font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.06em;padding:2px 0;border-radius:2px;text-align:center;border:1px solid currentColor}
+.m.GET{color:var(--m-get)} .m.POST{color:var(--m-post)} .m.PUT{color:var(--m-put)}
+.m.PATCH{color:var(--m-patch)} .m.DELETE{color:var(--m-del)}
+.path{font-family:var(--mono);font-size:12.5px;color:var(--ink);word-break:break-word}
+.path em{color:var(--accent);font-style:normal}
+.ep .desc{grid-column:2;font-size:13.5px;color:var(--ink-2);line-height:1.5}
+.ep .flags{grid-column:2;display:flex;flex-wrap:wrap;gap:5px;margin-top:3px}
+.f{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:1px 4px;border-radius:2px;border:1px solid currentColor}
+.f.pub{color:var(--good)} .f.ret{color:var(--d-catalog)} .f.dist{color:var(--d-order)}
+.f.adm{color:var(--danger)} .f.any{color:var(--muted);border-style:dashed;font-weight:500}
+.f.idem{color:var(--accent)} .f.cache{color:var(--d-platform);border-style:dashed}
+.f.plan{color:var(--muted);border-style:dotted}
+.ep.planned .m,.ep.planned .path,.ep.planned .desc{opacity:.55}
+
+figure{margin:0 0 30px}
+.figbox{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:22px 20px 14px;overflow-x:auto;box-shadow:var(--shadow)}
+.figbox svg{display:block;width:100%;min-width:660px;height:auto}
+figcaption{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:12px;line-height:1.65;max-width:78ch}
+.svg-box{fill:var(--surface-2);stroke:var(--line-strong);stroke-width:1}
+.svg-box-accent{fill:none;stroke:var(--accent);stroke-width:1.5}
+.svg-box-good{fill:none;stroke:var(--good);stroke-width:1.5}
+.svg-t{font-family:"JetBrains Mono",monospace;font-size:12px;fill:var(--ink)}
+.svg-t-sm{font-family:"JetBrains Mono",monospace;font-size:10.5px;fill:var(--muted)}
+.svg-t-lbl{font-family:"JetBrains Mono",monospace;font-size:10px;fill:var(--muted);letter-spacing:.06em}
+.svg-t-good{font-family:"JetBrains Mono",monospace;font-size:10.5px;fill:var(--good)}
+.svg-t-acc{font-family:"JetBrains Mono",monospace;font-size:10.5px;fill:var(--accent)}
+.svg-line{stroke:var(--line-strong);stroke-width:1.5;fill:none}
+.svg-line-acc{stroke:var(--accent);stroke-width:1.5;fill:none}
+
+.note-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:18px 30px}
+.nb h4{font-size:15px;font-weight:600;margin-bottom:6px}
+.nb p{font-size:14.5px;color:var(--ink-2);line-height:1.62}
+.nb p + p{margin-top:8px}
+pre{font-family:var(--mono);font-size:12px;line-height:1.65;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;overflow-x:auto;margin:12px 0 0;color:var(--ink-2)}
+pre b{color:var(--ink);font-weight:500}
+.cm{color:var(--muted)}
+.k{color:var(--accent)}
+ul.tight{margin:8px 0 0;padding-left:18px;font-size:14.5px;color:var(--ink-2);line-height:1.6}
+ul.tight li{margin-bottom:5px}
+ul.tight li::marker{color:var(--muted)}
+.empty{font-family:var(--mono);font-size:13px;color:var(--muted);padding:28px 0;display:none}
+footer{grid-column:1/-1;border-top:1px solid var(--line-strong);padding-top:18px;margin-top:8px;font-family:var(--mono);font-size:11px;color:var(--muted);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="shell">
+
+  <header class="masthead">
+    <div class="eyebrow">Restock &middot; designed in etapi 2 &middot; updated 15 November 2026 to match the implementation</div>
+    <h1>Restock API Surface <span>/ ASP.NET Core</span></h1>
+    <p class="lede">The REST surface of the B2B platform as it is implemented. Every route is
+    URL-versioned, every list is paged, and every error is a ProblemDetails. Rows marked
+    <span class="mono">planned</span> were designed but are not built yet. The running API's
+    Swagger UI at <span class="mono">/swagger</span> is the authoritative, field-level spec; this
+    page is the map.</p>
+    <div class="stats">
+      <div class="stat"><b id="epCount">&mdash;</b><span>Endpoints</span></div>
+      <div class="stat"><b id="planCount">&mdash;</b><span>Planned</span></div>
+      <div class="stat"><b id="grpCount">&mdash;</b><span>Controllers</span></div>
+      <div class="stat"><b>v1</b><span>URL segment</span></div>
+      <div class="stat"><b>JWT</b><span>Bearer + refresh</span></div>
+      <div class="stat"><b>7807</b><span>Error format</span></div>
+    </div>
+  </header>
+
+  <aside class="rail">
+    <h4>Sections</h4>
+    <nav id="nav"></nav>
+    <h4>Find</h4>
+    <label for="filter" class="hint" style="display:block;margin:0 0 6px">path or keyword</label>
+    <input id="filter" type="search" placeholder="refresh, waybill, cart&hellip;" autocomplete="off">
+    <p class="hint" id="filterCount"></p>
+  </aside>
+
+  <main>
+
+    <!-- ===================== CONVENTIONS ===================== -->
+    <section id="conventions">
+      <div class="sec-head"><h2>Conventions</h2><span class="tag">decide once, apply everywhere</span></div>
+      <p class="sec-intro">Settled before the first controller was written, and every endpoint follows
+      them. Each was cheap to decide up front and would be expensive to retrofit once the frontend
+      consumes the API.</p>
+
+      <div class="note-grid">
+        <div class="nb">
+          <h4>Versioning</h4>
+          <p>URL segment, <span class="mono">/api/v1/&hellip;</span>. It is the only scheme that survives
+          contact with a browser address bar, a Postman collection and a thesis appendix &mdash; header
+          or query-string versioning is invisible in all three.</p>
+          <p>Bump to <span class="mono">v2</span> only on a <em>breaking</em> change: a removed field, a
+          renamed field, a narrowed type, a changed status code. Adding an optional field or a new
+          endpoint is not breaking, and does not deserve a version.</p>
+        </div>
+        <div class="nb">
+          <h4>Pagination</h4>
+          <p>Every collection takes <span class="mono">?page=1&amp;pageSize=50</span>
+          (<span class="mono">pageSize</span> capped server-side at 200) and returns the same envelope,
+          so the frontend writes one table component:</p>
+          <pre>{
+  <span class="k">"items"</span>: [ ... ],
+  <span class="k">"page"</span>: 1,
+  <span class="k">"pageSize"</span>: 50,
+  <span class="k">"total"</span>: 1284,
+  <span class="k">"totalPages"</span>: 26
+}</pre>
+        </div>
+        <div class="nb">
+          <h4>Errors</h4>
+          <p>RFC&nbsp;7807 <span class="mono">ProblemDetails</span> for everything, served as
+          <span class="mono">application/problem+json</span>. Every error carries a stable
+          <span class="mono">code</span> the frontend switches on (the <span class="mono">title</span>
+          is for humans and may change). Validation failures add an <span class="mono">errors</span>
+          dictionary keyed by JSON field name:</p>
+          <pre>{
+  <span class="k">"type"</span>: <span class="cm">"https://restock.ge/errors/validation_failed"</span>,
+  <span class="k">"title"</span>: <span class="cm">"One or more validation errors occurred."</span>,
+  <span class="k">"status"</span>: 400,
+  <span class="k">"code"</span>: <span class="cm">"validation_failed"</span>,
+  <span class="k">"traceId"</span>: <span class="cm">"00-8a3f...-01"</span>,
+  <span class="k">"errors"</span>: {
+    <span class="k">"email"</span>: [<span class="cm">"'Email' is not a valid email address."</span>]
+  }
+}</pre>
+          <p>Every response includes <span class="mono">traceId</span>. When a teammate reports a bug,
+          that one string finds the exact request in the logs.</p>
+        </div>
+        <div class="nb">
+          <h4>Money and quantities</h4>
+          <p>Serialize as <strong>strings</strong>, not JSON numbers:
+          <span class="mono">"total": "1284.50"</span>. JavaScript has no decimal type, so a
+          <span class="mono">numeric(14,2)</span> that goes out as a number can come back from the
+          frontend with a rounding error attached. Parse to <span class="mono">decimal</span> on the way
+          in, format on the way out.</p>
+        </div>
+        <div class="nb">
+          <h4>Authorization shape</h4>
+          <p>The access JWT carries <span class="mono">sub</span>, <span class="mono">company_id</span>,
+          <span class="mono">company_type</span>, <span class="mono">company_status</span>,
+          <span class="mono">sstamp</span> (security stamp), plus <span class="mono">role</span> and
+          <span class="mono">perm</span> claims. The stamp is checked on every request, so signing out
+          everywhere, a password change, deactivation or a company suspension cuts off access at once
+          rather than when the token expires. <strong>Never</strong> take a company id from the request body &mdash; read it
+          from the token, or a retailer can order against someone else's account by editing a payload.</p>
+          <p>Authorize on permissions (<span class="mono">[HasPermission("orders.approve")]</span>), not
+          on role names, so roles can be regranted without a redeploy. Trading endpoints also require
+          an <em>active</em> company. A row that belongs to another company answers
+          <span class="mono">404</span>, not <span class="mono">403</span>.</p>
+        </div>
+        <div class="nb">
+          <h4>Idempotency</h4>
+          <p>Checkout accepts an <span class="mono">Idempotency-Key</span> header. The key (scoped to the
+          user) is stored in Redis for 24h with the id of the order it created; a repeat of the same key
+          returns that order instead of creating a second one. This is what stops a double-tapped button
+          from billing a shop twice. A key is only stored after the commit, so a failed attempt can be
+          retried with the same key.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== .NET WIRING ===================== -->
+    <section id="wiring">
+      <div class="sec-head"><h2>Wiring it in .NET</h2><span class="tag">Program.cs</span></div>
+      <p class="sec-intro">Use the <span class="mono">Asp.Versioning.*</span> packages &mdash; the old
+      <span class="mono">Microsoft.AspNetCore.Mvc.Versioning</span> ones are the same library before it
+      moved out of Microsoft's namespace, and most tutorials you will find still name the dead one.</p>
+
+      <pre><span class="cm">// dotnet add package Asp.Versioning.Mvc</span>
+<span class="cm">// dotnet add package Asp.Versioning.Mvc.ApiExplorer</span>
+
+builder.Services.<b>AddApiVersioning</b>(o =&gt;
+{
+    o.DefaultApiVersion = <b>new</b> ApiVersion(1, 0);
+    o.ReportApiVersions = <b>true</b>;            <span class="cm">// api-supported-versions response header</span>
+    o.ApiVersionReader = <b>new</b> UrlSegmentApiVersionReader();
+})
+.<b>AddMvc</b>()
+.<b>AddApiExplorer</b>(o =&gt;
+{
+    o.GroupNameFormat = <span class="cm">"'v'VVV"</span>;
+    o.SubstituteApiVersionInUrl = <b>true</b>;     <span class="cm">// v{version} -> v1 in the swagger doc</span>
+});</pre>
+
+      <pre><span class="cm">// every controller: explicit route, permission attributes, a thin call into Application</span>
+[<b>ApiVersion</b>(<span class="cm">"1.0"</span>)]
+[<b>Route</b>(<span class="cm">"api/v{version:apiVersion}/orders"</span>)]
+[<b>HasPermission</b>(<span class="cm">"orders.read.own"</span>)]
+<b>public sealed class</b> OrdersController(IOrderService orders) : ApiControllerBase   <span class="cm">// [ApiController] lives on the base</span>
+{
+    <span class="cm">/// &lt;summary&gt;Distributor accepts the order. Stock stays reserved until it ships.&lt;/summary&gt;</span>
+    [<b>HttpPost</b>(<span class="cm">"{id:guid}/confirm"</span>)]
+    [<b>Authorize</b>(Policy = Policies.ActiveCompany)]
+    <b>public async Task</b>&lt;ActionResult&lt;OrderDetail&gt;&gt; Confirm(Guid id, ReasonNote body, CancellationToken ct) =&gt;
+        OkOrProblem(<b>await</b> orders.ConfirmAsync(id, body.Note, ct));   <span class="cm">// Result&lt;T&gt; -&gt; 200 or ProblemDetails</span>
+}</pre>
+
+      <p class="sec-intro" style="margin-top:22px">The ApiExplorer registration is what gives you a
+      separate OpenAPI document per version, so Swagger UI gets a <span class="mono">v1</span> dropdown
+      for free. That generated document is your spec &mdash; do not maintain a hand-written
+      <span class="mono">openapi.yaml</span> beside it, because the two will disagree within a week and
+      the frontend will believe the wrong one.</p>
+    </section>
+
+    <!-- ===================== CHECKOUT ===================== -->
+    <section id="checkout">
+      <div class="sec-head"><h2>The checkout endpoint</h2><span class="tag">the one to get right</span></div>
+      <p class="sec-intro">Every other endpoint is CRUD. This one spends money, moves stock and must
+      not run twice, so it is worth drawing before it is worth writing.</p>
+
+      <figure>
+        <div class="figbox">
+          <svg viewBox="0 0 880 330" role="img" aria-label="A checkout request first checks its Idempotency-Key in Redis. On a miss it opens a transaction, locks inventory rows with SELECT FOR UPDATE, re-prices every line and checks the credit limit, inserts the order and reserves stock, commits, then stores the order id under the key. A replayed key returns the order already created without writing anything.">
+            <defs>
+              <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="var(--line-strong)"/>
+              </marker>
+              <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="var(--good)"/>
+              </marker>
+            </defs>
+
+            <text x="0" y="14" class="svg-t-lbl">POST /api/v1/carts/{distributorId}/checkout &nbsp;&mdash;&nbsp; IDEMPOTENCY-KEY: K</text>
+
+            <rect x="0" y="30" width="130" height="44" rx="4" class="svg-box"/>
+            <text x="65" y="57" class="svg-t" text-anchor="middle">request</text>
+            <line x1="130" y1="52" x2="176" y2="52" class="svg-line" marker-end="url(#a1)"/>
+
+            <rect x="178" y="26" width="196" height="52" rx="4" class="svg-box"/>
+            <text x="190" y="46" class="svg-t">Redis: key K seen?</text>
+            <text x="190" y="64" class="svg-t-sm">24h idempotency store</text>
+
+            <!-- hit path -->
+            <path d="M276 78 L276 108 L700 108" class="svg-line" stroke="var(--good)" marker-end="url(#a2)"/>
+            <text x="300" y="100" class="svg-t-good">HIT &mdash; replay: return the order already created, write nothing</text>
+
+            <!-- miss path -->
+            <line x1="374" y1="52" x2="420" y2="52" class="svg-line" marker-end="url(#a1)"/>
+            <text x="397" y="42" class="svg-t-lbl" text-anchor="middle">MISS</text>
+
+            <rect x="422" y="26" width="438" height="52" rx="4" class="svg-box-accent"/>
+            <text x="434" y="46" class="svg-t">BEGIN TRANSACTION</text>
+            <text x="434" y="64" class="svg-t-acc">everything below is one unit of work</text>
+
+            <!-- tx steps -->
+            <path d="M641 78 L641 136" class="svg-line-acc" marker-end="url(#a1)"/>
+
+            <rect x="422" y="138" width="438" height="46" rx="4" class="svg-box"/>
+            <text x="434" y="157" class="svg-t">SELECT ... FROM inventory FOR UPDATE</text>
+            <text x="434" y="175" class="svg-t-sm">row locks in id order: two buyers cannot take the last case</text>
+
+            <path d="M641 184 L641 200" class="svg-line-acc" marker-end="url(#a1)"/>
+
+            <rect x="422" y="202" width="438" height="46" rx="4" class="svg-box"/>
+            <text x="434" y="221" class="svg-t">re-price every line, check the credit limit</text>
+            <text x="434" y="239" class="svg-t-sm">the cart's snapshot is a hint, never the authority</text>
+
+            <path d="M641 248 L641 264" class="svg-line-acc" marker-end="url(#a1)"/>
+
+            <rect x="422" y="266" width="438" height="46" rx="4" class="svg-box-good"/>
+            <text x="434" y="285" class="svg-t">INSERT order + items, bump quantity_reserved</text>
+            <text x="434" y="303" class="svg-t-good">COMMIT, store the order id under K, 201 Created</text>
+
+            <!-- cart status -->
+            <rect x="0" y="202" width="374" height="46" rx="4" class="svg-box"/>
+            <text x="12" y="221" class="svg-t">carts.status = 'converted'</text>
+            <text x="12" y="239" class="svg-t-sm">same transaction, so a retry cannot reuse the cart</text>
+            <line x1="422" y1="225" x2="382" y2="225" class="svg-line-acc" marker-end="url(#a1)"/>
+
+            <text x="0" y="285" class="svg-t-sm">If any step fails the whole transaction rolls back</text>
+            <text x="0" y="301" class="svg-t-sm">and no key is stored, so the client may safely retry.</text>
+          </svg>
+        </div>
+        <figcaption>The cart's <span class="mono">unit_price</span> is a display convenience. Re-reading
+        price and stock inside the transaction is what makes the order defensible when a shop disputes
+        an invoice three months later.</figcaption>
+      </figure>
+
+      <div class="nb">
+        <h4>Why a separate validate call</h4>
+        <p><span class="mono">POST /carts/{id}/validate</span> runs the same price and stock checks with
+        no side effects, so the cart screen can warn <em>&ldquo;2 items changed price, 1 is out of
+        stock&rdquo;</em> before the shop commits. Checkout still re-checks &mdash; validate is a courtesy
+        to the user, not a security boundary.</p>
+      </div>
+    </section>
+
+    <!-- ===================== ENDPOINTS ===================== -->
+    <div id="groups"></div>
+    <p class="empty" id="empty">Nothing matches that.</p>
+
+    <!-- ===================== DTOs ===================== -->
+    <section id="dtos">
+      <div class="sec-head"><h2>Key response objects</h2><span class="tag">what the frontend receives</span></div>
+      <p class="sec-intro">The shapes the React side will actually bind to. Note what is absent:
+      no password hashes, no token hashes, no ERP credentials, and no internal notes on anything a
+      retailer can read.</p>
+
+      <div class="note-grid">
+        <div class="nb">
+          <h4>POST /auth/login &rarr; 200</h4>
+          <pre>{
+  <span class="k">"accessToken"</span>: <span class="cm">"eyJhbGciOi..."</span>,
+  <span class="k">"tokenType"</span>: <span class="cm">"Bearer"</span>,
+  <span class="k">"expiresAt"</span>: <span class="cm">"2026-11-10T09:29:22+00:00"</span>,
+  <span class="k">"user"</span>: {
+    <span class="k">"id"</span>: <span class="cm">"01a14fdc-..."</span>,
+    <span class="k">"email"</span>: <span class="cm">"nika@restock.ge"</span>,
+    <span class="k">"firstName"</span>: <span class="cm">"Nika"</span>,
+    <span class="k">"lastName"</span>: <span class="cm">"Torua"</span>,
+    <span class="k">"emailVerified"</span>: <b>true</b>,
+    <span class="k">"roles"</span>: [<span class="cm">"distributor_admin"</span>],
+    <span class="k">"permissions"</span>: [<span class="cm">"orders.approve"</span>, ...],
+    <span class="k">"company"</span>: {
+      <span class="k">"id"</span>: <span class="cm">"01a14f..."</span>,
+      <span class="k">"name"</span>: <span class="cm">"Restock Distribution"</span>,
+      <span class="k">"type"</span>: <span class="cm">"distributor"</span>,
+      <span class="k">"status"</span>: <span class="cm">"active"</span>
+    }
+  }
+}</pre>
+          <p style="margin-top:10px">The refresh token is <strong>not</strong> in the body: it is set as
+          an <span class="mono">HttpOnly; Secure; SameSite=Strict</span> cookie, out of reach of any XSS
+          on the React side. The access token lives 15 minutes and is kept in memory only.</p>
+        </div>
+
+        <div class="nb">
+          <h4>GET /catalog/products &rarr; 200</h4>
+          <pre>{
+  <span class="k">"items"</span>: [{
+    <span class="k">"id"</span>: <span class="cm">"01a14f..."</span>,
+    <span class="k">"distributor"</span>: { <span class="k">"id"</span>: ..., <span class="k">"name"</span>: <span class="cm">"Restock Distribution"</span> },
+    <span class="k">"sku"</span>: <span class="cm">"BRJ-050"</span>,
+    <span class="k">"barcode"</span>: <span class="cm">"4860018000016"</span>,
+    <span class="k">"name"</span>: <span class="cm">"ბორჯომი 0.5ლ"</span>,
+    <span class="k">"nameEn"</span>: <span class="cm">"Borjomi 0.5L"</span>,
+    <span class="k">"brand"</span>: <span class="cm">"Borjomi"</span>,
+    <span class="k">"category"</span>: <span class="cm">"Mineral water"</span>,
+    <span class="k">"imageUrl"</span>: <span class="cm">"http://localhost:9000/restock-media/..."</span>,
+    <span class="k">"unit"</span>: <span class="cm">"pcs"</span>,
+    <span class="k">"unitsPerCase"</span>: 12,
+    <span class="k">"minOrderQty"</span>: <span class="cm">"12"</span>,
+    <span class="k">"vatRate"</span>: <span class="cm">"18.00"</span>,
+    <span class="k">"listPrice"</span>: <span class="cm">"1.9500"</span>,
+    <span class="k">"discountPercent"</span>: <span class="cm">"5.00"</span>,
+    <span class="k">"yourPrice"</span>: <span class="cm">"1.8525"</span>,
+    <span class="k">"availableQty"</span>: <span class="cm">"480"</span>,
+    <span class="k">"inStock"</span>: <b>true</b>
+  }],
+  <span class="k">"page"</span>: 1, <span class="k">"pageSize"</span>: 50,
+  <span class="k">"total"</span>: 1284, <span class="k">"totalPages"</span>: 26
+}</pre>
+          <p style="margin-top:10px"><span class="mono">yourPrice</span> is already resolved for
+          <em>this</em> retailer through their partnership's price list and discount. Two shops hitting
+          the same URL get different numbers &mdash; which is why this response is cached per shop and
+          never under a shared key.</p>
+        </div>
+
+        <div class="nb">
+          <h4>GET /orders/{id} &rarr; 200</h4>
+          <pre>{
+  <span class="k">"id"</span>: <span class="cm">"01a14f..."</span>,
+  <span class="k">"orderNumber"</span>: <span class="cm">"RS-2026-000123"</span>,
+  <span class="k">"status"</span>: <span class="cm">"delivered"</span>,
+  <span class="k">"paymentStatus"</span>: <span class="cm">"partially_paid"</span>,
+  <span class="k">"side"</span>: <span class="cm">"seller"</span>,
+  <span class="k">"retailer"</span>: { <span class="k">"id"</span>: ..., <span class="k">"name"</span>: ... },
+  <span class="k">"distributor"</span>: { <span class="k">"id"</span>: ..., <span class="k">"name"</span>: ... },
+  <span class="k">"deliveryAddress"</span>: { ... },
+  <span class="k">"warehouse"</span>: <span class="cm">"Tbilisi main"</span>,
+  <span class="k">"currency"</span>: <span class="cm">"GEL"</span>,
+  <span class="k">"subtotal"</span>: <span class="cm">"222.30"</span>,
+  <span class="k">"discountTotal"</span>: <span class="cm">"11.70"</span>,
+  <span class="k">"vatTotal"</span>: <span class="cm">"40.01"</span>,
+  <span class="k">"total"</span>: <span class="cm">"262.31"</span>,
+  <span class="k">"amountPaid"</span>: <span class="cm">"100.00"</span>,
+  <span class="k">"balanceDue"</span>: <span class="cm">"162.31"</span>,
+  <span class="k">"paymentTermDays"</span>: 30,
+  <span class="k">"dueDate"</span>: <span class="cm">"2026-12-10"</span>,
+  <span class="k">"isOverdue"</span>: <b>false</b>,
+  <span class="k">"internalNote"</span>: <span class="cm">null</span>,
+  <span class="k">"placedAt"</span>: <span class="cm">"2026-11-08T09:14:22+00:00"</span>,
+  <span class="k">"deliveredAt"</span>: <span class="cm">"2026-11-10T12:40:05+00:00"</span>,
+  ...
+  <span class="k">"items"</span>: [{
+    <span class="k">"productId"</span>: <span class="cm">"01a1..."</span>,
+    <span class="k">"sku"</span>: <span class="cm">"BRJ-050"</span>,
+    <span class="k">"productName"</span>: <span class="cm">"ბორჯომი 0.5ლ"</span>,
+    <span class="k">"unit"</span>: <span class="cm">"pcs"</span>,
+    <span class="k">"quantity"</span>: <span class="cm">"120"</span>,
+    <span class="k">"unitPrice"</span>: <span class="cm">"1.95"</span>,
+    <span class="k">"discountPercent"</span>: <span class="cm">"5.00"</span>,
+    <span class="k">"vatRate"</span>: <span class="cm">"18.00"</span>,
+    <span class="k">"lineNet"</span>: <span class="cm">"222.30"</span>,
+    <span class="k">"lineVat"</span>: <span class="cm">"40.01"</span>,
+    <span class="k">"lineTotal"</span>: <span class="cm">"262.31"</span>
+  }],
+  <span class="k">"availableActions"</span>: []
+}</pre>
+          <p style="margin-top:10px">Items are snapshots taken at checkout, so editing a product never
+          changes a past order. The discount comes off the net amount and VAT is added on what remains
+          (<span class="mono">PriceMath</span>, commercial rounding to 2 decimals).
+          <span class="mono">availableActions</span> lists the transitions the caller may make now, so
+          the frontend shows only valid buttons. <span class="mono">internalNote</span> is always
+          <span class="mono">null</span> for the buyer. The waybill is a separate resource
+          (<span class="mono">GET /waybills?orderId=</span>).</p>
+        </div>
+
+        <div class="nb">
+          <h4>Status codes worth being strict about</h4>
+          <ul class="tight">
+            <li><span class="mono">201 Created</span> + <span class="mono">Location</span> header on
+              checkout, product create, partnership request, waybill issue.
+              <span class="mono">202 Accepted</span> on register and on starting an ERP sync.</li>
+            <li><span class="mono">400</span> for every input error, including a quantity below
+              <span class="mono">minOrderQty</span> or a fractional quantity of a countable unit. There is no 422.</li>
+            <li><span class="mono">409 Conflict</span> when the state forbids it &mdash; an invalid order
+              transition, checking out an empty cart, ordering past a credit limit or beyond stock,
+              overpaying, or a concurrent edit (<span class="mono">concurrent_update</span>).</li>
+            <li><span class="mono">401</span> bad credentials or token; <span class="mono">423 Locked</span>
+              after 5 failed logins; <span class="mono">429</span> when a rate limit is hit.</li>
+            <li><span class="mono">403</span> when authenticated but not permitted;
+              <span class="mono">404</span> when the row exists but belongs to another company &mdash;
+              never confirm the existence of another tenant's data.</li>
+            <li><span class="mono">502</span> when RS.ge or the ERP is the thing that failed, so the
+              frontend can say &ldquo;the tax service is down&rdquo; rather than blaming Restock.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <span>Restock &mdash; Nika Torua, Valeriane Qurua, Lizi Mskhvilidze</span>
+    <span>v1 surface &middot; companion to the data model</span>
+  </footer>
+</div>
+
+<script>
+const GROUPS = [
+ {id:"auth", name:"Authentication", ctrl:"AuthController", base:"/api/v1/auth", color:"var(--d-auth)",
+  intro:"Registration creates a company in pending status plus its first admin user; a platform admin approves it before anyone can trade. The refresh token travels only in an HttpOnly cookie. Login, register and every password endpoint are rate-limited per IP.",
+  eps:[
+   ["POST","/auth/register","Register a company and its first admin user. Returns 202 - the company is pending approval.",["pub"]],
+   ["POST","/auth/login","Email + password. Returns the access JWT and the user envelope; sets the refresh token cookie. 5 failures lock the account for 15 minutes (423).",["pub"]],
+   ["POST","/auth/refresh","Rotate the refresh token from the cookie. A token replayed after the 10 s grace window revokes the whole session; 409 means another tab refreshed at the same moment - retry once.",["pub"]],
+   ["POST","/auth/logout","End this session. Works with an expired access token: only the cookie is needed.",["pub"]],
+   ["POST","/auth/logout-all","End every session of the current user. Access tokens already issued are rejected from the next request on.",["any"]],
+   ["GET","/auth/me","Current user, company, roles and resolved permissions.",["any"]],
+   ["GET","/auth/sessions","Signed-in devices, one per refresh-token family.",["any"]],
+   ["DELETE","/auth/sessions/{sessionId}","Sign out one device.",["any"]],
+   ["POST","/auth/invitations/accept","Set a password from an invitation link and activate the account.",["pub"]],
+   ["POST","/auth/password/forgot","Email a password-reset link. Always 204, even for an unknown email.",["pub"]],
+   ["POST","/auth/password/reset","Set a new password from a reset link. Ends every session on every device.",["pub"]],
+   ["POST","/auth/password/change","Change own password. This device stays signed in; all others are signed out.",["any"]],
+   ["POST","/auth/email/verify","Confirm an email address from the link sent at registration.",["pub"]],
+   ["POST","/auth/email/resend","Send the confirmation email again.",["any"]]
+  ]},
+
+ {id:"org", name:"Company & staff", ctrl:"CompaniesController, UsersController, AddressesController", base:"/api/v1", color:"var(--d-auth)",
+  intro:"Company self-service plus staff administration. A user's company always comes from the token, never from the route. A company can never be left without an admin.",
+  eps:[
+   ["GET","/companies/me","Own company's full profile.",["any"]],
+   ["PUT","/companies/me","Update own company details. Tax ID and company type cannot be changed here.",["any"]],
+   ["PUT","/companies/me/logo","Upload the company logo (JPEG, PNG or WebP, up to 5 MB). Replaces the previous one.",["any"]],
+   ["GET","/companies/{id}","Another company's public card.",["any"]],
+   ["GET","/distributors","Active distributors, with the state of your partnership with each.",["ret"]],
+   ["GET","/users","Staff of own company.",["any"]],
+   ["POST","/users","Invite a colleague. They receive an email link to set their password (valid 7 days).",["any"]],
+   ["GET","/users/{id}","One staff member.",["any"]],
+   ["PUT","/users/{id}","Update name, phone, active flag.",["any"]],
+   ["PUT","/users/{id}/roles","Replace the user's role set. Only roles of the company's type.",["any"]],
+   ["DELETE","/users/{id}","Soft-delete and revoke their sessions.",["any"]],
+   ["GET","/roles","Roles you can give to users of your company.",["any"]],
+   ["GET","/permissions","Permission catalog, for a role editor UI.",["adm","plan"]],
+   ["GET","/addresses","Own delivery and legal addresses.",["any"]],
+   ["POST","/addresses","Add an address.",["any"]],
+   ["PUT","/addresses/{id}","Update an address.",["any"]],
+   ["PUT","/addresses/{id}/default","Make it the default delivery address. One default per company.",["any"]],
+   ["DELETE","/addresses/{id}","Deactivate an address.",["any"]]
+  ]},
+
+ {id:"partners", name:"Partnerships", ctrl:"PartnershipsController", base:"/api/v1/partnerships", color:"var(--d-auth)",
+  intro:"The gate in front of every price in the system. A retailer requests, a distributor approves and sets the commercial terms at the same moment.",
+  eps:[
+   ["GET","/partnerships","Own partnerships. role=buyer or role=seller narrows to one side; pending requests come first.",["any"]],
+   ["POST","/partnerships","Retailer asks a distributor to trade. Reopens a previously rejected request.",["ret"]],
+   ["GET","/partnerships/{id}","One partnership with its terms.",["any"]],
+   ["POST","/partnerships/{id}/approve","Approve a request (or lift a suspension) and set price list, credit limit, payment days and discount.",["dist"]],
+   ["POST","/partnerships/{id}/reject","Reject with a reason.",["dist"]],
+   ["POST","/partnerships/{id}/suspend","Stop trading without deleting the history.",["dist"]],
+   ["PUT","/partnerships/{id}/terms","Change credit limit, terms or assigned price list.",["dist"]]
+  ]},
+
+ {id:"catalog", name:"Catalog (buying side)", ctrl:"CatalogController", base:"/api/v1/catalog", color:"var(--d-catalog)",
+  intro:"What a retailer sees. Every response is filtered to approved partnerships and priced through that partnership's terms, so pages are cached per shop (60 s, generational keys invalidated on every product, price, stock or terms change).",
+  eps:[
+   ["GET","/catalog/distributors","Distributors you may order from, with your terms.",["ret","cache"]],
+   ["GET","/catalog/categories","Category tree.",["any","cache"]],
+   ["GET","/catalog/brands","Brands present in the catalog. Optional q.",["any"]],
+   ["GET","/catalog/products","Paged search: distributorId, categoryId (includes subcategories), brandId, q (Georgian and Latin, prefix), inStock, sort=name|name_desc|newest.",["ret","cache"]],
+   ["GET","/catalog/products/{id}","Product detail with images and every price tier.",["ret","cache"]],
+   ["GET","/catalog/products/{id}/price","Exact unit price, discount and VAT for ?quantity=.",["ret"]]
+  ]},
+
+ {id:"taxonomy", name:"Categories & brands", ctrl:"CategoriesController", base:"/api/v1", color:"var(--d-catalog)",
+  intro:"One shared category tree (materialized paths) managed by the platform; brands are shared too, and distributors may add new ones. Georgian names get Latin slugs. The tree is cached for 10 minutes and cleared on change.",
+  eps:[
+   ["GET","/categories","The category tree. includeInactive is honoured for catalog managers only.",["any","cache"]],
+   ["POST","/categories","Create a category.",["adm"]],
+   ["PUT","/categories/{id}","Rename, re-slug, move or deactivate. Moving updates the paths of all subcategories.",["adm"]],
+   ["DELETE","/categories/{id}","Delete a category nothing uses.",["adm"]],
+   ["GET","/brands","Brands, optional q.",["any"]],
+   ["POST","/brands","Create a brand, or get the existing one with the same name (200 instead of 201).",["dist"]]
+  ]},
+
+ {id:"products", name:"Products (selling side)", ctrl:"ProductsController", base:"/api/v1/products", color:"var(--d-catalog)",
+  intro:"Distributor catalog management. Bulk import matters more than it looks: nobody is typing in 1,200 products by hand.",
+  eps:[
+   ["GET","/products","Own products, including inactive ones. Filter by q, categoryId, isActive.",["dist"]],
+   ["POST","/products","Create a product.",["dist"]],
+   ["GET","/products/{id}","Own product detail.",["dist"]],
+   ["PUT","/products/{id}","Update a product.",["dist"]],
+   ["PATCH","/products/{id}/status","Activate or deactivate without a full update.",["dist"]],
+   ["DELETE","/products/{id}","Soft-delete. Past order items keep their snapshots.",["dist"]],
+   ["POST","/products/import","Create or update up to 2000 products by SKU. The frontend parses CSV/Excel and sends JSON rows; each row is validated on its own and the response reports every row's outcome.",["dist"]],
+   ["POST","/products/{id}/images","Add an image by URL.",["dist"]],
+   ["POST","/products/{id}/images/upload","Upload an image file (JPEG, PNG or WebP, up to 5 MB; type checked from content, SVG refused). Returns the public URL.",["dist"]],
+   ["DELETE","/products/{id}/images/{imageId}","Remove an image.",["dist"]]
+  ]},
+
+ {id:"pricing", name:"Price lists", ctrl:"PriceListsController", base:"/api/v1/price-lists", color:"var(--d-catalog)",
+  intro:"Tiered pricing per quantity break, one default list per distributor. Bulk item upsert is the endpoint that will actually get used.",
+  eps:[
+   ["GET","/price-lists","Own price lists.",["dist"]],
+   ["POST","/price-lists","Create a price list.",["dist"]],
+   ["GET","/price-lists/{id}","One list with its metadata.",["dist"]],
+   ["PUT","/price-lists/{id}","Rename, set validity window, set as default.",["dist"]],
+   ["DELETE","/price-lists/{id}","Delete, if no partnership still points at it.",["dist"]],
+   ["GET","/price-lists/{id}/items","Paged price rows, optional q.",["dist"]],
+   ["PUT","/price-lists/{id}/items","Create or update price tiers. Tiers not in the request are left as they are.",["dist"]],
+   ["DELETE","/price-lists/{id}/items/{productId}","Remove one tier (?minQuantity=) or every tier of the product.",["dist"]]
+  ]},
+
+ {id:"stock", name:"Warehouses & stock", ctrl:"InventoryController", base:"/api/v1", color:"var(--d-catalog)",
+  intro:"Mostly written by the ERP sync rather than by hand, but manual adjustment has to exist for the cases the ERP gets wrong. Every change runs under a row lock.",
+  eps:[
+   ["GET","/warehouses","Own warehouses.",["dist"]],
+   ["POST","/warehouses","Add a warehouse.",["dist"]],
+   ["PUT","/warehouses/{id}","Update a warehouse.",["dist"]],
+   ["DELETE","/warehouses/{id}","Deactivate a warehouse.",["dist"]],
+   ["GET","/inventory","Stock rows, filterable by warehouse, product, q or low-stock.",["dist"]],
+   ["PUT","/inventory/{warehouseId}/{productId}","Set the counted on-hand quantity. Cannot go below what open orders have reserved. Writes an audit entry.",["dist"]],
+   ["GET","/inventory/low-stock","Rows at or below their reorder level, for the dashboard.",["dist"]]
+  ]},
+
+ {id:"cart", name:"Cart", ctrl:"CartsController", base:"/api/v1/carts", color:"var(--d-order)",
+  intro:"One cart per distributor, because an order cannot span suppliers. The cart is a draft, not a reservation - nothing is held until checkout.",
+  eps:[
+   ["GET","/carts","All active carts for the current user, one per distributor.",["ret"]],
+   ["GET","/carts/{distributorId}","One cart with live prices and stock, plus any issues that would block checkout.",["ret"]],
+   ["POST","/carts/{distributorId}/items","Add to the quantity already in the cart. Checks minOrderQty, and whole numbers for countable units.",["ret"]],
+   ["PUT","/carts/{distributorId}/items/{productId}","Set the quantity. Zero removes the line.",["ret"]],
+   ["DELETE","/carts/{distributorId}/items/{productId}","Remove a line.",["ret"]],
+   ["DELETE","/carts/{distributorId}","Empty the cart.",["ret"]],
+   ["POST","/carts/{distributorId}/validate","The same checks checkout runs, with no side effects - for the review screen.",["ret"]],
+   ["POST","/carts/{distributorId}/checkout","Create the order: stock locks, credit check, one transaction. See the diagram above.",["ret","idem"]]
+  ]},
+
+ {id:"orders", name:"Orders", ctrl:"OrdersController", base:"/api/v1/orders", color:"var(--d-order)",
+  intro:"Both sides read the same resource; each order lists the transitions the caller may make in availableActions. Every status change appends to order_status_history. Orders carry an optimistic version: a conflicting save returns 409.",
+  eps:[
+   ["GET","/orders","Paged list. Filter by role=buyer|seller, status, date range, q.",["any"]],
+   ["GET","/orders/{id}","Full order with items, address, amounts paid and due, and availableActions.",["any"]],
+   ["POST","/orders/{id}/confirm","Distributor accepts. Stock stays reserved until it ships.",["dist"]],
+   ["POST","/orders/{id}/reject","Distributor declines a placed order. Releases the reserved stock.",["dist"]],
+   ["POST","/orders/{id}/status","Fulfilment: preparing, shipped (stock leaves the warehouse), delivered (payment term starts).",["dist"]],
+   ["POST","/orders/{id}/cancel","Retailer: only before confirmation. Distributor: until it ships. Releases the reserved stock.",["any"]],
+   ["GET","/orders/{id}/history","The transition log with actors and timestamps.",["any"]],
+   ["GET","/orders/{id}/invoice","Rendered invoice PDF.",["any","plan"]],
+   ["GET","/orders/{id}/payments","Payments recorded against the order.",["any"]],
+   ["POST","/orders/{id}/payments","Record money received. Partial payments are allowed; overpaying is not. Recomputes paymentStatus.",["dist"]]
+  ]},
+
+ {id:"rs", name:"RS.ge waybills", ctrl:"WaybillsController", base:"/api/v1", color:"var(--d-integr)",
+  intro:"A thin shell over the RS.ge waybill service, behind IWaybillGateway. Every exchange stores its request and response payload, because their API will fail in ways the documentation does not describe. In development a simulator follows the real lifecycle; the SOAP client is stage 5.",
+  eps:[
+   ["POST","/orders/{orderId}/waybill","Issue a waybill for a confirmed order. Type 2 (default) is delivery by vehicle and needs the driver's personal number and car number; 3 is buyer pick-up; 4 is a distribution route.",["dist"]],
+   ["GET","/waybills","Own waybills, filterable by status and order.",["dist"]],
+   ["GET","/waybills/{id}","Waybill detail including the RS.ge exchanges.",["dist"]],
+   ["PUT","/waybills/{id}","Edit driver, vehicle and addresses before activation.",["dist","plan"]],
+   ["POST","/waybills/{id}/activate","The goods are leaving. RS.ge assigns the official number; the shop is notified.",["dist"]],
+   ["POST","/waybills/{id}/close","The goods arrived.",["dist"]],
+   ["POST","/waybills/{id}/cancel","Cancel a waybill.",["dist"]],
+   ["GET","/waybills/{id}/print","Printable waybill PDF.",["dist","plan"]]
+  ]},
+
+ {id:"erp", name:"ERP integrations", ctrl:"IntegrationsController", base:"/api/v1/integrations", color:"var(--d-integr)",
+  intro:"FINA, Optimo and RS.ge connections plus their sync history. Credentials are encrypted with AES-256 and never come back out. Syncs run in the background (SyncWorker); a sync interrupted by a restart is failed at startup.",
+  eps:[
+   ["GET","/integrations","Configured connections. Credentials are write-only.",["dist"]],
+   ["POST","/integrations","Add a connection.",["dist"]],
+   ["PUT","/integrations/{id}","Change the URL, settings or on/off switch. Omit credentials to keep the stored ones.",["dist"]],
+   ["DELETE","/integrations/{id}","Remove a connection.",["dist"]],
+   ["POST","/integrations/{id}/test","Check that the remote system accepts the stored credentials.",["dist"]],
+   ["POST","/integrations/{id}/sync","Start a sync of products, stock or prices. Returns 202 at once; poll the run until it is no longer running.",["dist"]],
+   ["GET","/integrations/{id}/runs","Sync history with counts and error messages.",["dist"]],
+   ["GET","/integrations/runs/{runId}","One run's detail, for the progress screen.",["dist"]]
+  ]},
+
+ {id:"platform", name:"Platform & admin", ctrl:"AdminCompaniesController, AuditLogsController, NotificationsController, ReportsController", base:"/api/v1", color:"var(--d-platform)",
+  intro:"Platform moderation, the audit trail, the notification bell, and the aggregates the dashboards need. Notifications are written in the same transaction as the change they announce.",
+  eps:[
+   ["GET","/admin/companies","All companies, filterable by status, type and q; pending ones first. The approval queue.",["adm"]],
+   ["POST","/admin/companies/{id}/approve","Approve a registration.",["adm"]],
+   ["POST","/admin/companies/{id}/reject","Reject a registration with a reason.",["adm"]],
+   ["POST","/admin/companies/{id}/suspend","Suspend trading and end every session of the company's users.",["adm"]],
+   ["POST","/admin/companies/{id}/reactivate","Lift a suspension.",["adm"]],
+   ["GET","/audit-logs","Paged audit trail - who changed what, from where. Company admins see their own company; the platform sees everything.",["any"]],
+   ["GET","/notifications","Own notifications, optional unreadOnly.",["any"]],
+   ["GET","/notifications/unread-count","Badge count for the bell. Served by a partial index on unread rows.",["any"]],
+   ["POST","/notifications/{id}/read","Mark one read.",["any"]],
+   ["POST","/notifications/read-all","Mark all read.",["any"]],
+   ["GET","/reports/sales-summary","Order count and turnover per Georgian business day or month. role=seller (default) or buyer; last 30 days by default.",["any"]],
+   ["GET","/reports/top-products","Best sellers by net turnover over a date range.",["any"]],
+   ["GET","/reports/receivables","What each customer owes, aged: not due, 1-30, 31-60, 61-90, over 90 days late.",["dist"]]
+  ]}
+];
+
+const FLAG_LABEL = {pub:"public",any:"any role",ret:"retailer",dist:"distributor",adm:"platform admin",idem:"idempotency-key",cache:"cached",plan:"planned"};
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtPath = p => esc(p).replace(/\{(\w+)\}/g,'<em>{$1}</em>');
+const isPlanned = ep => (ep[3]||[]).includes("plan");
+const built = g => g.eps.filter(ep => !isPlanned(ep)).length;
+
+const total = GROUPS.reduce((n,g)=>n+g.eps.length,0);
+const totalBuilt = GROUPS.reduce((n,g)=>n+built(g),0);
+document.getElementById("epCount").textContent = totalBuilt;
+document.getElementById("planCount").textContent = total - totalBuilt;
+document.getElementById("grpCount").textContent = new Set(GROUPS.flatMap(g=>g.ctrl.split(", "))).size;
+document.getElementById("filterCount").textContent = total + " endpoints shown";
+
+document.getElementById("groups").innerHTML = GROUPS.map(g => `
+  <section id="${g.id}">
+    <div class="sec-head"><h2>${g.name}</h2><span class="tag">${built(g)} endpoints${built(g)<g.eps.length ? ` + ${g.eps.length-built(g)} planned` : ""}</span></div>
+    <p class="sec-intro">${g.intro}</p>
+    <div class="group" style="--dom:${g.color}">
+      <header>
+        <span class="dot" style="background:${g.color}"></span>
+        <h3>${esc(g.ctrl)}</h3>
+        <span class="base">${esc(g.base)}</span>
+      </header>
+      ${g.eps.map(([m,p,d,flags]) => `
+        <div class="ep${flags && flags.includes("plan") ? " planned" : ""}" data-q="${esc((m+" "+p+" "+d+" "+(flags||[]).map(f=>FLAG_LABEL[f]||f).join(" ")).toLowerCase())}">
+          <span class="m ${m}">${m}</span>
+          <span class="path">${fmtPath(p)}</span>
+          <span class="desc">${esc(d)}</span>
+          ${flags && flags.length ? `<span class="flags">${flags.map(f=>`<span class="f ${f}">${FLAG_LABEL[f]||f}</span>`).join("")}</span>` : ""}
+        </div>`).join("")}
+    </div>
+  </section>`).join("");
+
+document.getElementById("nav").innerHTML =
+  `<a href="#conventions"><span class="dot" style="background:var(--accent)"></span>Conventions</a>
+   <a href="#wiring"><span class="dot" style="background:var(--accent)"></span>.NET wiring</a>
+   <a href="#checkout"><span class="dot" style="background:var(--accent)"></span>Checkout</a>` +
+  GROUPS.map(g=>`<a href="#${g.id}"><span class="dot" style="background:${g.color}"></span>${g.name}<span class="n">${g.eps.length}</span></a>`).join("") +
+  `<a href="#dtos"><span class="dot" style="background:var(--muted)"></span>Response objects</a>`;
+
+const filter = document.getElementById("filter");
+const countEl = document.getElementById("filterCount");
+const emptyEl = document.getElementById("empty");
+
+filter.addEventListener("input", () => {
+  const q = filter.value.trim().toLowerCase();
+  let shown = 0;
+  document.querySelectorAll(".ep").forEach(ep => {
+    const hit = !q || ep.dataset.q.includes(q);
+    ep.hidden = !hit;
+    ep.classList.toggle("hit", !!q && hit);
+    if(hit) shown++;
+  });
+  document.querySelectorAll("#groups section").forEach(sec => {
+    sec.hidden = ![...sec.querySelectorAll(".ep")].some(e => !e.hidden);
+  });
+  countEl.textContent = q ? `${shown} of ${total} endpoints match` : `${total} endpoints shown`;
+  emptyEl.style.display = shown === 0 ? "block" : "none";
+});
+</script>

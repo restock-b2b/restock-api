@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Business logic. Knows EF Core's abstractions (DbSet, transactions) but not Npgsql,
+       not JWT libraries, not HTTP. -->
+  <PropertyGroup>
+    <!-- Request and response models live here; their XML comments become schema descriptions in the
+         OpenAPI document. See Restock.Api.csproj for why 1591 and 1573 are not enforced. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);1591;1573</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Restock.Domain\Restock.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Restock.UnitTests" />
+    <InternalsVisibleTo Include="Restock.IntegrationTests" />
+  </ItemGroup>
+</Project>

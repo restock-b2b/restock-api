@@ -1,0 +1,103 @@
+# Restock - the whole stack: PostgreSQL, Redis, RustFS (S3-compatible file storage) and the API.
+#
+#   cp .env.example .env            # then fill in the secrets
+#   docker compose up -d            # everything
+#   docker compose up -d redis rustfs   # just the services, when running the API with `dotnet run`
+#
+# Secrets come from .env (git-ignored). Variables marked :? stop compose with a message if missing.
+
+name: restock
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: restock
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports:
+      # 5433 by default so it can run next to an existing Postgres on 5432.
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      # PostgreSQL 18 images keep data under /var/lib/postgresql/18/...; mount the parent.
+      - pgdata:/var/lib/postgresql
+      # On a fresh volume, apply every numbered migration in db/ in order (01_, 02_, 03_ ...).
+      - ./db:/migrations:ro
+      - ./docker/postgres/apply-migrations.sh:/docker-entrypoint-initdb.d/apply-migrations.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d restock"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  rustfs:
+    image: rustfs/rustfs:1.0.4
+    environment:
+      RUSTFS_ACCESS_KEY: ${STORAGE_ACCESS_KEY:?set STORAGE_ACCESS_KEY in .env}
+      RUSTFS_SECRET_KEY: ${STORAGE_SECRET_KEY:?set STORAGE_SECRET_KEY in .env}
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+    ports:
+      - "${RUSTFS_PORT:-9000}:9000"           # S3 API - also where browsers load product images from
+      - "${RUSTFS_CONSOLE_PORT:-9001}:9001"   # web console, log in with the access/secret key
+    volumes:
+      - rustfsdata:/data
+    healthcheck:
+      # Any HTTP answer means the server is up (an anonymous request is answered with 403).
+      test: ["CMD-SHELL", "curl -s -o /dev/null http://127.0.0.1:9000/ || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build: .
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      rustfs: { condition: service_healthy }
+    environment:
+      # Development: Swagger at /swagger and the RS.ge / ERP simulators. Use Production for real deployments.
+      ASPNETCORE_ENVIRONMENT: ${API_ENVIRONMENT:-Development}
+      UseHttpsRedirection: "false"   # plain HTTP inside the container; TLS belongs to a reverse proxy
+      ConnectionStrings__Restock: "Host=postgres;Port=5432;Database=restock;Username=postgres;Password=${POSTGRES_PASSWORD}"
+      # Redis database 1: a `dotnet run` API on the same Redis uses database 0 with a different
+      # Postgres, so the two must never share cache entries.
+      ConnectionStrings__Redis: "redis:6379,defaultDatabase=1"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in .env}
+      Integrations__EncryptionKey: ${INTEGRATIONS_ENCRYPTION_KEY:?set INTEGRATIONS_ENCRYPTION_KEY in .env}
+      Bootstrap__PlatformAdmin__Email: ${PLATFORM_ADMIN_EMAIL:-}
+      Bootstrap__PlatformAdmin__Password: ${PLATFORM_ADMIN_PASSWORD:-}
+      # The API talks to RustFS inside the compose network; browsers load images from the host port.
+      Storage__ServiceUrl: "http://rustfs:9000"
+      Storage__PublicBaseUrl: "http://localhost:${RUSTFS_PORT:-9000}"
+      Storage__AccessKey: ${STORAGE_ACCESS_KEY}
+      Storage__SecretKey: ${STORAGE_SECRET_KEY}
+      Email__From: ${EMAIL_FROM:-Restock <onboarding@resend.dev>}
+      Email__Resend__ApiKey: ${RESEND_API_KEY:-}
+      App__FrontendBaseUrl: ${FRONTEND_URL:-http://localhost:5173}
+      Cors__AllowedOrigins__0: ${FRONTEND_URL:-http://localhost:5173}
+    ports:
+      - "${API_PORT:-8080}:8080"
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
+  rustfsdata:

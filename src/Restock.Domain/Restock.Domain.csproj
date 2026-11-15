@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Entities and enums. No package or project references - enforced by ArchitectureTests. -->
+</Project>

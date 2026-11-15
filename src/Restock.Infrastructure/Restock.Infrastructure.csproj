@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Implements Application's abstractions: PostgreSQL, JWT signing, password hashing. -->
+  <ItemGroup>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
+    <PackageReference Include="BCrypt.Net-Next" />
+    <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" />
+    <PackageReference Include="AWSSDK.S3" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Restock.Application\Restock.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- implementations are internal (consumers use the Application interfaces); tests may construct them -->
+    <InternalsVisibleTo Include="Restock.UnitTests" />
+    <InternalsVisibleTo Include="Restock.IntegrationTests" />
+  </ItemGroup>
+</Project>

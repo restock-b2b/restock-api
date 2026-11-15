@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- HTTP layer and composition root: the only project that references every other one. -->
+  <PropertyGroup>
+    <UserSecretsId>3db77360-2e64-4f3f-b39d-e33dfcdada96</UserSecretsId>
+    <!-- XML comments feed the OpenAPI document. Malformed comments are still build errors.
+         1591: a comment is not required on every public member.
+         1573: documenting one parameter does not require documenting all of them; CancellationToken
+               and PageRequest are self-explanatory and documenting them on every action is noise. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);1591;1573</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" />
+    <PackageReference Include="Asp.Versioning.Mvc" />
+    <PackageReference Include="Asp.Versioning.Mvc.ApiExplorer" />
+    <PackageReference Include="Swashbuckle.AspNetCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Restock.Application\Restock.Application.csproj" />
+    <ProjectReference Include="..\Restock.Infrastructure\Restock.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>
