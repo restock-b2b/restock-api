@@ -82,6 +82,7 @@ public partial class RestockDbContext : DbContext
             .HasPostgresEnum("partnership_status", new[] { "pending", "approved", "rejected", "suspended" })
             .HasPostgresEnum("payment_method", new[] { "bank_transfer", "cash", "card", "credit" })
             .HasPostgresEnum("payment_status", new[] { "unpaid", "partially_paid", "paid", "overdue", "refunded" })
+            .HasPostgresEnum("ui_language", new[] { "ka", "en" })
             .HasPostgresEnum("revoke_reason", new[] { "rotated", "logout", "logout_all", "reuse_detected", "password_changed", "admin_revoked" })
             .HasPostgresEnum("sync_entity", new[] { "products", "stock", "prices", "partners", "invoices" })
             .HasPostgresEnum("sync_status", new[] { "running", "success", "failed", "partial" })
@@ -321,6 +322,9 @@ public partial class RestockDbContext : DbContext
             entity.Property(e => e.Name)
                 .HasMaxLength(150)
                 .HasColumnName("name");
+            entity.Property(e => e.NameEn)
+                .HasMaxLength(150)
+                .HasColumnName("name_en");
             entity.Property(e => e.ParentId).HasColumnName("parent_id");
             entity.Property(e => e.Path).HasColumnName("path");
             entity.Property(e => e.Slug)

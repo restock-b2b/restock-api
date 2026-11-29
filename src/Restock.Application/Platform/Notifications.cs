@@ -37,31 +37,34 @@ public static class NotificationTypes
 /// <summary>
 /// Adds in-app notifications to the current unit of work, so they are saved - or rolled back -
 /// together with the change they announce. Recipients are a company's active users who hold
-/// the given permission, e.g. everyone who may approve orders.
+/// the given permission, e.g. everyone who may approve orders. Each recipient's copy is written
+/// in that recipient's language.
 /// </summary>
 internal interface INotifier
 {
-    Task NotifyAsync(Guid companyId, string permission, string type, string title, string? body, object? payload, CancellationToken ct);
+    Task NotifyAsync(Guid companyId, string permission, string type, NotificationText text, object? payload, CancellationToken ct);
 }
 
 /// <inheritdoc cref="INotifier"/>
 internal sealed class Notifier(IApplicationDbContext db, TimeProvider clock) : INotifier
 {
-    public async Task NotifyAsync(Guid companyId, string permission, string type, string title, string? body, object? payload, CancellationToken ct)
+    public async Task NotifyAsync(Guid companyId, string permission, string type, NotificationText text, object? payload, CancellationToken ct)
     {
         var recipients = await db.Users
             .Where(u => u.CompanyId == companyId && u.IsActive && u.DeletedAt == null
                         && u.UserRoles.Any(ur => ur.Role.Permissions.Any(p => p.Code == permission)))
-            .Select(u => u.Id)
+            .Select(u => new { u.Id, u.PreferredLanguage })
             .ToListAsync(ct);
 
         var now = clock.GetUtcNow().UtcDateTime;
         var json = JsonSerializer.Serialize(payload ?? new { }, StoredJson.Options);
-        foreach (var userId in recipients)
+        foreach (var recipient in recipients)
         {
             db.Notifications.Add(new Notification
             {
-                Id = Guid.CreateVersion7(), UserId = userId, Type = type, Title = title, Body = body,
+                Id = Guid.CreateVersion7(), UserId = recipient.Id, Type = type,
+                Title = text.Title.In(recipient.PreferredLanguage),
+                Body = text.Body?.In(recipient.PreferredLanguage),
                 Payload = json, CreatedAt = now,
             });
         }

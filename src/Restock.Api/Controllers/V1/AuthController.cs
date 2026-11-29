@@ -168,6 +168,22 @@ public sealed class AuthController(IAuthService auth, IAccountService account) :
         return profile is null ? Unauthorized() : Ok(profile);
     }
 
+    /// <summary>Sets the language of the current user's emails and notifications.</summary>
+    /// <remarks>
+    /// The interface language is the client's choice; storing it here makes what the server writes
+    /// while the user is away (emails, notifications) use the same language, on every device.
+    /// Applies to emails and notifications created from now on; notifications already delivered keep
+    /// the language they were written in. Setting the language the user already has is a no-op.
+    /// </remarks>
+    /// <response code="204">The language was saved.</response>
+    /// <response code="400">The language is not one the platform offers (<c>ka</c>, <c>en</c>).</response>
+    [HttpPut("me/language")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> SetLanguage(LanguageCommand command, CancellationToken ct) =>
+        NoContentOrProblem(await account.SetLanguageAsync(command.Language, ct));
+
     /// <summary>Lists the current user's signed-in devices.</summary>
     /// <remarks>One entry per active session. The session making the request is flagged as current.</remarks>
     [HttpGet("sessions")]

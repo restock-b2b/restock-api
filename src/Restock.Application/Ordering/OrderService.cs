@@ -201,7 +201,7 @@ internal sealed class OrderService(
             ? (order.RetailerId, "orders.read.own")
             : (order.DistributorId, "orders.approve");
         await notifier.NotifyAsync(recipient, permission, NotificationTypes.OrderStatusChanged,
-            $"Order {order.OrderNumber} is {to.ToString().ToLowerInvariant()}", note, new { orderId = order.Id, status = to }, ct);
+            NotificationTexts.OrderStatusChanged(order.OrderNumber, to, note), new { orderId = order.Id, status = to }, ct);
 
         try { await db.SaveChangesAsync(ct); }
         catch (ConcurrencyConflictException) { return CommonErrors.ConcurrentUpdate; }   // rollback releases the stock changes too
@@ -253,7 +253,7 @@ internal sealed class OrderService(
         order.UpdatedAt = now;
         db.Audit(user, clock, "record_payment", "order", id, command);
         await notifier.NotifyAsync(order.RetailerId, "orders.read.own", NotificationTypes.PaymentRecorded,
-            $"Payment of {command.Amount:0.00} GEL received for {order.OrderNumber}", null, new { orderId = id }, ct);
+            NotificationTexts.PaymentRecorded(order.OrderNumber, command.Amount), new { orderId = id }, ct);
 
         try { await db.SaveChangesAsync(ct); }
         catch (ConcurrencyConflictException) { return CommonErrors.ConcurrentUpdate; }

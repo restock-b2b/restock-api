@@ -533,7 +533,8 @@ const GROUPS = [
    ["POST","/auth/refresh","Rotate the refresh token from the cookie. A token replayed after the 10 s grace window revokes the whole session; 409 means another tab refreshed at the same moment - retry once.",["pub"]],
    ["POST","/auth/logout","End this session. Works with an expired access token: only the cookie is needed.",["pub"]],
    ["POST","/auth/logout-all","End every session of the current user. Access tokens already issued are rejected from the next request on.",["any"]],
-   ["GET","/auth/me","Current user, company, roles and resolved permissions.",["any"]],
+   ["GET","/auth/me","Current user, company, roles, resolved permissions and language.",["any"]],
+   ["PUT","/auth/me/language","Set the language (ka, en) of the user's emails and notifications.",["any"]],
    ["GET","/auth/sessions","Signed-in devices, one per refresh-token family.",["any"]],
    ["DELETE","/auth/sessions/{sessionId}","Sign out one device.",["any"]],
    ["POST","/auth/invitations/accept","Set a password from an invitation link and activate the account.",["pub"]],
@@ -594,7 +595,7 @@ const GROUPS = [
   intro:"One shared category tree (materialized paths) managed by the platform; brands are shared too, and distributors may add new ones. Georgian names get Latin slugs. The tree is cached for 10 minutes and cleared on change.",
   eps:[
    ["GET","/categories","The category tree. includeInactive is honoured for catalog managers only.",["any","cache"]],
-   ["POST","/categories","Create a category.",["adm"]],
+   ["POST","/categories","Create a category, named in Georgian and English (both required).",["adm"]],
    ["PUT","/categories/{id}","Rename, re-slug, move or deactivate. Moving updates the paths of all subcategories.",["adm"]],
    ["DELETE","/categories/{id}","Delete a category nothing uses.",["adm"]],
    ["GET","/brands","Brands, optional q.",["any"]],

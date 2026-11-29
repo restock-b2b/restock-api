@@ -130,7 +130,7 @@ public sealed class Marketplace(RestockApiFactory factory)
     {
         var admin = await AdminAsync();
         name ??= $"Category {Guid.NewGuid():N}"[..20];
-        var created = await admin.Http.PostAsJsonAsync("/api/v1/categories", new { name, slug = $"c-{Guid.NewGuid():N}", parentId })
+        var created = await admin.Http.PostAsJsonAsync("/api/v1/categories", new { name, nameEn = name, slug = $"c-{Guid.NewGuid():N}", parentId })
             .Expect(HttpStatusCode.Created);
         return created.Guid("id");
     }

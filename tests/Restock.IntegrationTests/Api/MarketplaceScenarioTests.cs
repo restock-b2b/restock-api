@@ -297,14 +297,14 @@ public sealed class MarketplaceScenarioTests : IDisposable
         var sparkling = await _m.CategoryAsync("Sparkling", water);
         var grocery = await _m.CategoryAsync("Grocery");
 
-        var moved = await admin.Http.PutAsJsonAsync($"/api/v1/categories/{water}", new { name = "Water", parentId = grocery })
+        var moved = await admin.Http.PutAsJsonAsync($"/api/v1/categories/{water}", new { name = "Water", nameEn = "Water", parentId = grocery })
             .Expect(HttpStatusCode.OK);
         var tree = await admin.Http.GetAsync("/api/v1/categories").Expect(HttpStatusCode.OK);
         var sparklingPath = Flatten(tree).Single(c => c.Guid("id") == sparkling).Str("path");
         Assert.StartsWith(Flatten(tree).Single(c => c.Guid("id") == grocery).Str("path") + "/", moved.Str("path"));
         Assert.StartsWith(moved.Str("path") + "/", sparklingPath);   // the grandchild followed
 
-        await admin.Http.PutAsJsonAsync($"/api/v1/categories/{grocery}", new { name = "Grocery", parentId = sparkling })
+        await admin.Http.PutAsJsonAsync($"/api/v1/categories/{grocery}", new { name = "Grocery", nameEn = "Grocery", parentId = sparkling })
             .ExpectProblem(HttpStatusCode.BadRequest, "category.cycle");
     }
 

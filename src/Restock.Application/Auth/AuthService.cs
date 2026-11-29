@@ -56,6 +56,7 @@ internal sealed class AuthService(
     IValidator<LoginCommand> loginValidator,
     IOptions<AuthOptions> options,
     IAccountService account,
+    ICurrentUser caller,
     SecurityStamps stamps,
     TimeProvider clock,
     ILogger<AuthService> log) : IAuthService
@@ -103,6 +104,7 @@ internal sealed class AuthService(
             SecurityStamp = Guid.NewGuid(),
             FirstName = command.FirstName.Trim(),
             LastName = command.LastName.Trim(),
+            PreferredLanguage = command.Language ?? caller.RequestLanguage ?? Language.Ka,
         };
         user.UserRoles.Add(new UserRole { Role = role, GrantedAt = now });
         db.Users.Add(user);
@@ -392,7 +394,7 @@ internal sealed class AuthService(
             user.Id, user.Email, user.SecurityStamp,
             c.Id, Lower(c.Type), Lower(c.Status), roles, permissions);
         var profile = new UserProfile(
-            user.Id, user.Email, user.FirstName, user.LastName, user.EmailConfirmedAt is not null, roles, permissions,
+            user.Id, user.Email, user.FirstName, user.LastName, user.EmailConfirmedAt is not null, user.PreferredLanguage, roles, permissions,
             new CompanySummary(c.Id, c.BrandName ?? c.LegalName, c.Type, c.Status));
         return (subject, profile);
     }

@@ -8,22 +8,24 @@ namespace Restock.Application.Catalog;
 
 /// <summary>A category and its subcategories.</summary>
 /// <param name="Id">The category ID.</param>
-/// <param name="Name">The display name.</param>
+/// <param name="Name">The display name, in Georgian.</param>
+/// <param name="NameEn">The display name, in English.</param>
 /// <param name="Slug">The URL-safe identifier, unique across all categories.</param>
 /// <param name="Path">The materialized path of slugs from the root, for example <c>drinks/water</c>.</param>
 /// <param name="SortOrder">The position among siblings, ascending.</param>
 /// <param name="IsActive">Whether the category is offered in the catalog.</param>
 /// <param name="Children">The subcategories, in sort order.</param>
 public sealed record CategoryNode(
-    Guid Id, string Name, string Slug, string Path, short SortOrder, bool IsActive, IReadOnlyList<CategoryNode> Children);
+    Guid Id, string Name, string NameEn, string Slug, string Path, short SortOrder, bool IsActive, IReadOnlyList<CategoryNode> Children);
 
 /// <summary>Creates or updates a category.</summary>
-/// <param name="Name">The display name, up to 150 characters.</param>
+/// <param name="Name">The display name in Georgian, up to 150 characters.</param>
+/// <param name="NameEn">The display name in English, up to 150 characters.</param>
 /// <param name="Slug">The URL-safe identifier. Generated from the name when omitted; Georgian names are transliterated.</param>
 /// <param name="ParentId">The parent category, or <see langword="null"/> for a top-level category.</param>
 /// <param name="SortOrder">The position among siblings, ascending.</param>
 /// <param name="IsActive">Whether the category is offered in the catalog.</param>
-public sealed record CategoryCommand(string Name, string? Slug, Guid? ParentId, short SortOrder, bool IsActive = true);
+public sealed record CategoryCommand(string Name, string NameEn, string? Slug, Guid? ParentId, short SortOrder, bool IsActive = true);
 
 /// <summary>A brand. Brands are shared by all distributors.</summary>
 /// <param name="Id">The brand ID.</param>
@@ -43,6 +45,7 @@ public sealed class CategoryValidator : AbstractValidator<CategoryCommand>
     public CategoryValidator()
     {
         RuleFor(x => x.Name).NotEmpty().MaximumLength(150);
+        RuleFor(x => x.NameEn).NotEmpty().MaximumLength(150);
         RuleFor(x => x.Slug).Must(s => s is null || Common.Slug.IsValid(s))
             .WithMessage("Slug may contain only lowercase latin letters, digits and dashes.");
     }
@@ -91,7 +94,8 @@ public sealed record ProductFilter(string? Q, Guid? CategoryId, bool? IsActive);
 /// <param name="Sku">The stock-keeping unit.</param>
 /// <param name="Name">The product name.</param>
 /// <param name="Brand">The brand name, if any.</param>
-/// <param name="Category">The category name.</param>
+/// <param name="Category">The category name, in Georgian.</param>
+/// <param name="CategoryEn">The category name, in English.</param>
 /// <param name="Unit">The unit the product is sold in.</param>
 /// <param name="UnitsPerCase">How many units one case holds.</param>
 /// <param name="MinOrderQty">The smallest quantity a retailer may order.</param>
@@ -100,7 +104,7 @@ public sealed record ProductFilter(string? Q, Guid? CategoryId, bool? IsActive);
 /// <param name="StockAvailable">Available stock (on hand minus reserved) across active warehouses.</param>
 /// <param name="ImageUrl">The primary image, if any.</param>
 public sealed record ProductRow(
-    Guid Id, string Sku, string Name, string? Brand, string Category, UnitOfMeasure Unit, int UnitsPerCase,
+    Guid Id, string Sku, string Name, string? Brand, string Category, string CategoryEn, UnitOfMeasure Unit, int UnitsPerCase,
     decimal MinOrderQty, decimal VatRate, bool IsActive, decimal StockAvailable, string? ImageUrl);
 
 /// <summary>A product image.</summary>
@@ -126,7 +130,8 @@ public sealed record WarehouseStock(Guid WarehouseId, string Warehouse, decimal 
 /// <param name="NameEn">The English name, if any.</param>
 /// <param name="Description">The long description, if any.</param>
 /// <param name="CategoryId">The category ID.</param>
-/// <param name="Category">The category name.</param>
+/// <param name="Category">The category name, in Georgian.</param>
+/// <param name="CategoryEn">The category name, in English.</param>
 /// <param name="BrandId">The brand ID, if any.</param>
 /// <param name="Brand">The brand name, if any.</param>
 /// <param name="Barcode">The barcode, if any.</param>
@@ -140,7 +145,7 @@ public sealed record WarehouseStock(Guid WarehouseId, string Warehouse, decimal 
 /// <param name="Images">The images, primary first.</param>
 /// <param name="Stock">Stock per active warehouse.</param>
 public sealed record ProductDetail(
-    Guid Id, string Sku, string Name, string? NameEn, string? Description, Guid CategoryId, string Category,
+    Guid Id, string Sku, string Name, string? NameEn, string? Description, Guid CategoryId, string Category, string CategoryEn,
     Guid? BrandId, string? Brand, string? Barcode, UnitOfMeasure Unit, int UnitsPerCase, decimal MinOrderQty,
     decimal VatRate, int? WeightGrams, string? ErpExternalId, bool IsActive,
     IReadOnlyList<ProductImageDto> Images, IReadOnlyList<WarehouseStock> Stock);
@@ -367,7 +372,8 @@ public sealed record CatalogQuery(Guid? DistributorId, Guid? CategoryId, Guid? B
 /// <param name="Name">The product name.</param>
 /// <param name="NameEn">The English name, if any.</param>
 /// <param name="Brand">The brand name, if any.</param>
-/// <param name="Category">The category name.</param>
+/// <param name="Category">The category name, in Georgian.</param>
+/// <param name="CategoryEn">The category name, in English.</param>
 /// <param name="ImageUrl">The primary image, if any.</param>
 /// <param name="Unit">The unit the product is sold in.</param>
 /// <param name="UnitsPerCase">How many units one case holds.</param>
@@ -380,7 +386,7 @@ public sealed record CatalogQuery(Guid? DistributorId, Guid? CategoryId, Guid? B
 /// <param name="InStock">Whether at least the minimum order quantity is available.</param>
 public sealed record CatalogProduct(
     Guid Id, CompanyRef Distributor, string Sku, string? Barcode, string Name, string? NameEn, string? Brand,
-    string Category, string? ImageUrl, UnitOfMeasure Unit, int UnitsPerCase, decimal MinOrderQty, decimal VatRate,
+    string Category, string CategoryEn, string? ImageUrl, UnitOfMeasure Unit, int UnitsPerCase, decimal MinOrderQty, decimal VatRate,
     decimal? ListPrice, decimal DiscountPercent, decimal? YourPrice, decimal AvailableQty, bool InStock);
 
 /// <summary>A quantity break of a catalog product's price.</summary>

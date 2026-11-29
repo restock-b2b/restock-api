@@ -67,7 +67,7 @@ internal sealed class ProductService(
 
         return query.OrderBy(p => p.Name)
             .Select(p => new ProductRow(
-                p.Id, p.Sku, p.Name, p.Brand == null ? null : p.Brand.Name, p.Category.Name, p.Unit, p.UnitsPerCase,
+                p.Id, p.Sku, p.Name, p.Brand == null ? null : p.Brand.Name, p.Category.Name, p.Category.NameEn, p.Unit, p.UnitsPerCase,
                 p.MinOrderQty, p.VatRate, p.IsActive,
                 p.Inventories.Where(i => i.Warehouse.IsActive).Sum(i => i.QuantityAvailable) ?? 0,
                 p.ProductImages.Where(i => i.IsPrimary).Select(i => i.Url).FirstOrDefault()))
@@ -78,7 +78,7 @@ internal sealed class ProductService(
     {
         var detail = await Mine().AsNoTracking().Where(p => p.Id == id)
             .Select(p => new ProductDetail(
-                p.Id, p.Sku, p.Name, p.NameEn, p.Description, p.CategoryId, p.Category.Name,
+                p.Id, p.Sku, p.Name, p.NameEn, p.Description, p.CategoryId, p.Category.Name, p.Category.NameEn,
                 p.BrandId, p.Brand == null ? null : p.Brand.Name, p.Barcode, p.Unit, p.UnitsPerCase, p.MinOrderQty,
                 p.VatRate, p.WeightGrams, p.ErpExternalId, p.IsActive,
                 p.ProductImages.OrderByDescending(i => i.IsPrimary).ThenBy(i => i.SortOrder)

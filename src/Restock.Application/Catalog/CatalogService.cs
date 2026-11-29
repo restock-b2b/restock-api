@@ -141,12 +141,12 @@ internal sealed class CatalogService(
 
     private sealed record ProductRowData(
         Guid Id, Guid DistributorId, string DistributorName, string Sku, string? Barcode, string Name, string? NameEn,
-        string? Brand, string Category, string? ImageUrl, Domain.Enums.UnitOfMeasure Unit, int UnitsPerCase,
+        string? Brand, string Category, string CategoryEn, string? ImageUrl, Domain.Enums.UnitOfMeasure Unit, int UnitsPerCase,
         decimal MinOrderQty, decimal VatRate, decimal Available);
 
     private static readonly System.Linq.Expressions.Expression<Func<Product, ProductRowData>> Row = p => new ProductRowData(
         p.Id, p.DistributorId, p.Distributor.BrandName ?? p.Distributor.LegalName, p.Sku, p.Barcode, p.Name, p.NameEn,
-        p.Brand == null ? null : p.Brand.Name, p.Category.Name,
+        p.Brand == null ? null : p.Brand.Name, p.Category.Name, p.Category.NameEn,
         p.ProductImages.Where(i => i.IsPrimary).Select(i => i.Url).FirstOrDefault(),
         p.Unit, p.UnitsPerCase, p.MinOrderQty, p.VatRate,
         p.Inventories.Where(i => i.Warehouse.IsActive).Sum(i => i.QuantityAvailable) ?? 0);
@@ -160,7 +160,7 @@ internal sealed class CatalogService(
         // The headline price is the one for the smallest amount this shop may order.
         var list = PriceMath.ResolveUnitPrice(PriceResolver.TiersFor(tiers, t, r.Id), r.MinOrderQty);
         return new CatalogProduct(
-            r.Id, new CompanyRef(r.DistributorId, r.DistributorName), r.Sku, r.Barcode, r.Name, r.NameEn, r.Brand, r.Category,
+            r.Id, new CompanyRef(r.DistributorId, r.DistributorName), r.Sku, r.Barcode, r.Name, r.NameEn, r.Brand, r.Category, r.CategoryEn,
             r.ImageUrl, r.Unit, r.UnitsPerCase, r.MinOrderQty, PriceMath.EffectiveVatRate(r.VatRate, t.DistributorIsVatPayer),
             list, t.DiscountPercent, list is { } l ? Discounted(l, t.DiscountPercent) : null,
             r.Available, r.Available >= r.MinOrderQty);

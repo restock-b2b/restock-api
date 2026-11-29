@@ -265,9 +265,9 @@ internal sealed class OverdueInvoices(IApplicationDbContext db, INotifier notifi
             order.PaymentStatus = PaymentStatus.Overdue;
             var payload = new { orderId = order.Id };
             await notifier.NotifyAsync(order.DistributorId, "payments.record", NotificationTypes.PaymentOverdue,
-                $"Order {order.OrderNumber} is overdue", $"Due {order.DueDate:yyyy-MM-dd}, {order.Total:0.00} GEL", payload, ct);
+                NotificationTexts.PaymentOverdueForSeller(order.OrderNumber, order.DueDate, order.Total), payload, ct);
             await notifier.NotifyAsync(order.RetailerId, "orders.read.own", NotificationTypes.PaymentOverdue,
-                $"Payment for {order.OrderNumber} is overdue", $"It was due {order.DueDate:yyyy-MM-dd}.", payload, ct);
+                NotificationTexts.PaymentOverdueForBuyer(order.OrderNumber, order.DueDate), payload, ct);
         }
 
         // A payment recorded at the same moment wins: its version check makes this save fail,

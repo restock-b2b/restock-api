@@ -69,9 +69,16 @@ public static class AccountErrors
 
     public static readonly Error WrongPassword =
         new("account.wrong_password", "The current password is not correct.", ErrorType.Validation);
+
+    /// <summary>The language is not one the platform offers (only reachable with a forged enum value).</summary>
+    public static readonly Error UnsupportedLanguage =
+        new("account.unsupported_language", "The language must be one of: ka, en.", ErrorType.Validation);
 }
 
-/// <summary>Email verification and password reset/change: everything driven by single-use emailed tokens.</summary>
+/// <summary>
+/// Email verification and password reset/change (driven by single-use emailed tokens), and the
+/// user's own preferences such as their language.
+/// </summary>
 public interface IAccountService
 {
     /// <summary>
@@ -94,6 +101,12 @@ public interface IAccountService
     /// refresh token belongs to is ended.
     /// </summary>
     Task<Result> ChangePasswordAsync(ChangePasswordCommand command, string? currentRefreshToken, CancellationToken ct = default);
+
+    /// <summary>
+    /// Sets the current user's language. Emails and notifications created from now on use it;
+    /// notifications already delivered keep the language they were written in.
+    /// </summary>
+    Task<Result> SetLanguageAsync(Language language, CancellationToken ct = default);
 }
 
 /// <inheritdoc cref="IAccountService"/>
@@ -120,8 +133,8 @@ internal sealed class AccountService(
         if (user.EmailConfirmedAt is not null) return;
 
         var raw = await IssueAsync(user.Id, AccountTokenPurpose.EmailVerification, VerificationLifetime, ct);
-        await email.SendAsync(user.Email, "Confirm your email for Restock",
-            $"Hello {user.FirstName},\n\nConfirm your email address (valid for 24 hours):\n{Link("verify-email", raw)}\n", ct);
+        var mail = AccountEmails.ConfirmEmail(user.PreferredLanguage, user.FirstName, Link("verify-email", raw));
+        await email.SendAsync(user.Email, mail.Subject, mail.Body, ct);
     }
 
     public async Task<Result> VerifyEmailAsync(TokenCommand command, CancellationToken ct = default)
@@ -145,9 +158,8 @@ internal sealed class AccountService(
         }
 
         var raw = await IssueAsync(user.Id, AccountTokenPurpose.PasswordReset, ResetLifetime, ct);
-        await email.SendAsync(user.Email, "Reset your Restock password",
-            $"Hello {user.FirstName},\n\nSomeone asked to reset your password. If it was you, use this link (valid for 1 hour):\n" +
-            $"{Link("reset-password", raw)}\n\nIf it was not you, ignore this email; your password stays the same.\n", ct);
+        var mail = AccountEmails.ResetPassword(user.PreferredLanguage, user.FirstName, Link("reset-password", raw));
+        await email.SendAsync(user.Email, mail.Subject, mail.Body, ct);
     }
 
     public async Task<Result> ResetPasswordAsync(ResetPasswordCommand command, CancellationToken ct = default)
@@ -184,6 +196,21 @@ internal sealed class AccountService(
 
         user.PasswordHash = hasher.Hash(command.NewPassword);
         await SignOutEverywhereAsync(user, keep, ct);
+        return Result.Success();
+    }
+
+    // ---------------------------------------------------------------- language
+    public async Task<Result> SetLanguageAsync(Language language, CancellationToken ct = default)
+    {
+        if (!Enum.IsDefined(language)) return AccountErrors.UnsupportedLanguage;
+
+        var user = await db.Users.SingleAsync(u => u.Id == currentUser.UserId, ct);
+        if (user.PreferredLanguage == language) return Result.Success();
+
+        var from = user.PreferredLanguage;
+        user.PreferredLanguage = language;
+        db.Audit(currentUser, clock, "set_language", "user", user.Id, new { from, to = language });
+        await db.SaveChangesAsync(ct);
         return Result.Success();
     }
 

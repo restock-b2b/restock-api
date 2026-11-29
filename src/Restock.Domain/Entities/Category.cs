@@ -11,6 +11,8 @@ public partial class Category
 
     public string Name { get; set; } = null!;
 
+    public string NameEn { get; set; } = null!;
+
     public string Slug { get; set; } = null!;
 
     public string Path { get; set; } = null!;

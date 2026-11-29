@@ -99,6 +99,10 @@ internal sealed class StaffService(
             Phone = command.Phone,
             PasswordHash = UnusablePassword,
             SecurityStamp = Guid.NewGuid(),
+            // The invitation is read before the colleague has ever opened the app: write it in the
+            // language the inviter is using; the colleague can change it after signing in.
+            PreferredLanguage = user.RequestLanguage
+                ?? await db.Users.Where(u => u.Id == user.UserId).Select(u => u.PreferredLanguage).SingleAsync(ct),
         };
         foreach (var role in roles.Value)
             invited.UserRoles.Add(new UserRole { RoleId = role.Id, GrantedAt = now, GrantedBy = user.UserId });
@@ -120,9 +124,8 @@ internal sealed class StaffService(
 
         var company = await db.Companies.Where(c => c.Id == user.CompanyId).Select(c => c.BrandName ?? c.LegalName).SingleAsync(ct);
         var link = $"{app.Value.FrontendBaseUrl.TrimEnd('/')}/accept-invitation?token={Uri.EscapeDataString(rawToken)}";
-        await email.SendAsync(invited.Email, $"You're invited to {company} on Restock",
-            $"Hello {invited.FirstName},\n\nYou have been invited to join {company} on Restock.\n" +
-            $"Set your password here (valid for 7 days):\n{link}\n", ct);
+        var mail = AccountEmails.Invitation(invited.PreferredLanguage, invited.FirstName, company, link);
+        await email.SendAsync(invited.Email, mail.Subject, mail.Body, ct);
         log.LogInformation("User {UserId} invited {InvitedId} to company {CompanyId}", user.UserId, invited.Id, user.CompanyId);
 
         return (await GetAsync(invited.Id, ct)).Value;

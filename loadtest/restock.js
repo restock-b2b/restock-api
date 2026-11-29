@@ -106,7 +106,7 @@ const think = () => sleep(THINK_SECONDS * (0.5 + Math.random()));   // uniform, 
 // -------------------------------------------------------------------------------------- setup
 export function setup() {
     const admin = login(ADMIN_EMAIL, ADMIN_PASSWORD).token;
-    const category = call('POST', '/categories', { name: 'Load test', slug: `load-${uuid()}` }, admin, 201);
+    const category = call('POST', '/categories', { name: 'Load test', nameEn: 'Load test', slug: `load-${uuid()}` }, admin, 201);
 
     const distributor = company('distributor', admin);
     const warehouse = call('POST', '/warehouses', { name: 'Main depot', city: 'Tbilisi' }, distributor.token, 201);

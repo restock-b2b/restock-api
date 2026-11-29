@@ -184,7 +184,7 @@ internal sealed class PartnershipService(
         db.Audit(user, clock, "request", "partnership", partnership.Id, new { command.DistributorId });
         var retailerName = await CompanyNameAsync(user.CompanyId, ct);
         await notifier.NotifyAsync(command.DistributorId, "partners.approve", NotificationTypes.PartnershipRequested,
-            $"{retailerName} wants to order from you", command.Note, new { partnershipId = partnership.Id }, ct);
+            NotificationTexts.PartnershipRequested(retailerName, command.Note), new { partnershipId = partnership.Id }, ct);
         try { await db.SaveChangesAsync(ct); }
         catch (UniqueConstraintViolationException) { return PartnershipErrors.AlreadyExists(PartnershipStatus.Pending); }
         return (await GetAsync(partnership.Id, ct)).Value;
@@ -205,7 +205,7 @@ internal sealed class PartnershipService(
         p.ApprovedBy = user.UserId;
         db.Audit(user, clock, "approve", "partnership", p.Id, terms);
         await notifier.NotifyAsync(p.RetailerId, "partners.request", NotificationTypes.PartnershipApproved,
-            $"{await CompanyNameAsync(user.CompanyId, ct)} approved your partnership - you can order now", null,
+            NotificationTexts.PartnershipApproved(await CompanyNameAsync(user.CompanyId, ct)),
             new { partnershipId = p.Id, distributorId = p.DistributorId }, ct);
         await db.SaveChangesAsync(ct);
         await catalogCache.InvalidateDistributorAsync(p.DistributorId, ct);
@@ -244,9 +244,11 @@ internal sealed class PartnershipService(
         p.Status = to;
         if (reason is not null) p.Note = reason;
         db.Audit(user, clock, action, "partnership", p.Id, new { reason });
-        await notifier.NotifyAsync(p.RetailerId, "partners.request",
-            to == PartnershipStatus.Rejected ? NotificationTypes.PartnershipRejected : NotificationTypes.PartnershipSuspended,
-            $"{await CompanyNameAsync(user.CompanyId, ct)} {action} your partnership", reason, new { partnershipId = p.Id }, ct);
+        var distributor = await CompanyNameAsync(user.CompanyId, ct);
+        var (type, text) = to == PartnershipStatus.Rejected
+            ? (NotificationTypes.PartnershipRejected, NotificationTexts.PartnershipRejected(distributor, reason))
+            : (NotificationTypes.PartnershipSuspended, NotificationTexts.PartnershipSuspended(distributor, reason));
+        await notifier.NotifyAsync(p.RetailerId, "partners.request", type, text, new { partnershipId = p.Id }, ct);
         await db.SaveChangesAsync(ct);
         await catalogCache.InvalidateDistributorAsync(p.DistributorId, ct);
         return (await GetAsync(p.Id, ct)).Value;

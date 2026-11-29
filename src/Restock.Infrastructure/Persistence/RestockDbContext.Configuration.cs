@@ -42,5 +42,6 @@ public partial class RestockDbContext
         modelBuilder.Entity<IntegrationSyncRun>().Property(x => x.Entity).HasColumnName("entity");
         modelBuilder.Entity<IntegrationSyncRun>().Property(x => x.Status).HasColumnName("status");
         modelBuilder.Entity<Waybill>().Property(x => x.Status).HasColumnName("status");
+        modelBuilder.Entity<User>().Property(x => x.PreferredLanguage).HasColumnName("preferred_language");
     }
 }

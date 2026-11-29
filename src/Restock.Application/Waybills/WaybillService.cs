@@ -274,7 +274,7 @@ internal sealed class WaybillService(
             w.WaybillNumber = r.WaybillNumber;
             w.ActivatedAt = clock.GetUtcNow().UtcDateTime;
             await notifier.NotifyAsync(w.Order.RetailerId, "orders.read.own", NotificationTypes.WaybillActivated,
-                $"Waybill {r.WaybillNumber} issued for {w.Order.OrderNumber}", "The goods are on their way.",
+                NotificationTexts.WaybillActivated(r.WaybillNumber, w.Order.OrderNumber),
                 new { orderId = w.OrderId, waybillNumber = r.WaybillNumber }, ct);
         }, ct);
 

@@ -20,6 +20,10 @@ namespace Restock.Application.Auth;
 /// <param name="LastName">The administrator's last name, up to 100 characters.</param>
 /// <param name="Email">The administrator's sign-in email; also the company's contact email.</param>
 /// <param name="Password">The administrator's password: 8 to 128 characters.</param>
+/// <param name="Language">
+/// The administrator's language for emails and notifications. When omitted, the request's
+/// <c>Accept-Language</c> decides, and otherwise Georgian.
+/// </param>
 public sealed record RegisterCommand(
     string LegalName,
     string? BrandName,
@@ -29,7 +33,12 @@ public sealed record RegisterCommand(
     string FirstName,
     string LastName,
     string Email,
-    string Password);
+    string Password,
+    Language? Language = null);
+
+/// <summary>Sets the current user's language.</summary>
+/// <param name="Language">The language for the user's emails and notifications: <c>ka</c> or <c>en</c>.</param>
+public sealed record LanguageCommand(Language Language);
 
 /// <summary>Signs in with email and password.</summary>
 /// <param name="Email">The sign-in email address; case-insensitive.</param>
@@ -88,6 +97,10 @@ public sealed record CompanySummary(Guid Id, string Name, CompanyType Type, Comp
 /// <param name="FirstName">The first name.</param>
 /// <param name="LastName">The last name.</param>
 /// <param name="EmailVerified">Whether the user has confirmed their email address.</param>
+/// <param name="Language">
+/// The user's language: their emails and notifications are written in it. Clients start the
+/// interface in it after sign-in, so the choice follows the user across devices.
+/// </param>
 /// <param name="Roles">The user's role codes, sorted.</param>
 /// <param name="Permissions">The effective permission codes granted by those roles, sorted. Clients use these to decide what to show.</param>
 /// <param name="Company">The user's company.</param>
@@ -97,6 +110,7 @@ public sealed record UserProfile(
     string FirstName,
     string LastName,
     bool EmailVerified,
+    Language Language,
     IReadOnlyCollection<string> Roles,
     IReadOnlyCollection<string> Permissions,
     CompanySummary Company);

@@ -46,12 +46,12 @@ Two deliberate choices worth knowing:
 
 ## What is implemented
 
-119 endpoints in 18 controllers. Swagger at `/swagger` documents each one; `docs/api-reference.html`
+120 endpoints in 18 controllers. Swagger at `/swagger` documents each one; `docs/api-reference.html`
 is the overview, with the 4 designed-but-unbuilt endpoints marked *planned*.
 
 | Area | Endpoints | Highlights |
 |---|---|---|
-| Authentication | `/auth/*` (14) | JWT + rotating refresh tokens with reuse detection; sessions; email verification; password reset and change |
+| Authentication | `/auth/*` (15) | JWT + rotating refresh tokens with reuse detection; sessions; email verification; password reset and change; each user's language |
 | Companies | `/companies/*`, `/distributors`, `/admin/companies/*` | Approval queue; suspending a company ends its sessions |
 | Staff | `/users/*`, `/roles` | Email invitations; roles limited to the company type; a company always keeps an admin |
 | Addresses | `/addresses/*` | One default per company |
@@ -203,6 +203,22 @@ dotnet test
 - **Load tests** (`loadtest/`) measure how many concurrent users the API serves on limited CPU
   and memory. They run on demand, not with `dotnet test`; see [loadtest/README.md](loadtest/README.md).
 
+## Languages
+
+The platform is offered in Georgian (default) and English.
+
+- **Each user has a language** (`users.preferred_language`): taken from `Accept-Language` at
+  registration (or the `language` field), from the inviter's request for invitations, and
+  changed with `PUT /auth/me/language`. `GET /auth/me` returns it, so clients can start in it.
+- **Server-written text follows the recipient's language:** emails (`AccountEmails`) and
+  notification titles and bodies (`NotificationTexts`), stored per recipient. Text a person typed
+  (a rejection reason, a note) is passed through as written. All wording lives in those two
+  files, Georgian next to English; a new order status or sync entity without a Georgian word
+  does not compile.
+- **Data in both languages:** categories require `nameEn`; products have an optional `nameEn`
+  (ERPs supply Georgian names only). Product rows carry `categoryEn` next to `category`.
+- **Error responses stay English**, with a stable `code` that clients translate.
+
 ## Conventions
 
 **Warnings are errors** (`Directory.Build.props`), including NuGet vulnerability audits.
@@ -297,7 +313,8 @@ marks unpaid delivered orders overdue every hour. Syncs interrupted by a restart
 | `POST /api/v1/auth/refresh` | Rotates the refresh token. **409** = another tab refreshed at the same moment; retry once |
 | `POST /api/v1/auth/logout` | Ends this session |
 | `POST /api/v1/auth/logout-all` | Ends every session; access tokens stop working immediately |
-| `GET /api/v1/auth/me` | Current user, company, roles, permissions |
+| `GET /api/v1/auth/me` | Current user, company, roles, permissions, language |
+| `PUT /api/v1/auth/me/language` | Sets the language of the user's emails and notifications (`ka`, `en`) |
 | `GET /api/v1/auth/sessions` | Signed-in devices |
 | `DELETE /api/v1/auth/sessions/{id}` | Sign out one device |
 

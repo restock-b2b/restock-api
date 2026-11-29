@@ -293,7 +293,7 @@ internal sealed class CartService(
         db.Audit(user, clock, "place", "order", order.Id, new { order.OrderNumber, order.Total });
         var shopName = await db.Companies.Where(c => c.Id == user.CompanyId).Select(c => c.BrandName ?? c.LegalName).SingleAsync(ct);
         await notifier.NotifyAsync(distributorId, "orders.approve", NotificationTypes.OrderPlaced,
-            $"New order {order.OrderNumber} from {shopName}", $"{order.Total:0.00} GEL, {order.OrderItems.Count} line(s)",
+            NotificationTexts.OrderPlaced(order.OrderNumber, shopName, order.Total, order.OrderItems.Count),
             new { orderId = order.Id }, ct);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);

@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Claims;
 using Restock.Application.Abstractions;
 using Restock.Application.Auth;
+using Restock.Application.Common;
 using Restock.Domain.Enums;
 
 namespace Restock.Api.Auth;
@@ -25,6 +26,13 @@ internal sealed class HttpCurrentUser(IHttpContextAccessor accessor) : ICurrentU
 
     public IPAddress? IpAddress => accessor.HttpContext?.Connection.RemoteIpAddress;
     public string? UserAgent => accessor.HttpContext?.Request.Headers.UserAgent.ToString();
+
+    // The first offered language in the client's order of preference (q-values), e.g. "en-GB,en;q=0.9".
+    public Language? RequestLanguage =>
+        accessor.HttpContext?.Request.GetTypedHeaders().AcceptLanguage
+            .OrderByDescending(l => l.Quality ?? 1)
+            .Select(l => Languages.FromTag(l.Value.Value))
+            .FirstOrDefault(l => l is not null);
 }
 
 /// <summary>Names of the authorization policies that are not permission checks.</summary>

@@ -81,7 +81,7 @@ internal sealed class ErpSyncService(
             run.Status = SyncStatus.Failed;
             notes.Insert(0, ex.Message);
             await notifier.NotifyAsync(companyId, "integrations.manage", NotificationTypes.SyncFailed,
-                $"{run.Entity} sync failed", ex.Message, new { runId }, ct);
+                NotificationTexts.SyncFailed(run.Entity, ex.Message), new { runId }, ct);
         }
 
         run.FinishedAt = clock.GetUtcNow().UtcDateTime;

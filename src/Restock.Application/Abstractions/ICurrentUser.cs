@@ -17,4 +17,10 @@ public interface ICurrentUser
 
     IPAddress? IpAddress { get; }
     string? UserAgent { get; }
+
+    /// <summary>
+    /// The language the client asked for in <c>Accept-Language</c>, if the platform offers it;
+    /// otherwise null. Available on anonymous requests too, such as registration.
+    /// </summary>
+    Language? RequestLanguage { get; }
 }

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using Restock.Domain.Enums;
 
 namespace Restock.Domain.Entities;
 
@@ -22,6 +23,8 @@ public partial class User
     public string LastName { get; set; } = null!;
 
     public bool IsActive { get; set; } = true;
+
+    public Language PreferredLanguage { get; set; }
 
     public DateTime? EmailConfirmedAt { get; set; }
 

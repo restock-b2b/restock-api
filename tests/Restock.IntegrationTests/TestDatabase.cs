@@ -111,4 +111,5 @@ internal sealed class NoCurrentUser : ICurrentUser
     public bool HasPermission(string permission) => throw None();
     public System.Net.IPAddress? IpAddress => null;
     public string? UserAgent => null;
+    public Restock.Domain.Enums.Language? RequestLanguage => null;
 }

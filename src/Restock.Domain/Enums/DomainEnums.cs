@@ -267,3 +267,16 @@ public enum SyncStatus
     /// <summary>Finished, but some records failed; see the run's counts and notes.</summary>
     Partial,
 }
+
+/// <summary>
+/// A language the platform is offered in. A user's language decides the language of their emails
+/// and notifications. Added in db/04 as <c>ui_language</c>.
+/// </summary>
+public enum Language
+{
+    /// <summary>Georgian, the default.</summary>
+    Ka,
+
+    /// <summary>English.</summary>
+    En,
+}

@@ -53,7 +53,7 @@ internal sealed class CategoryService(
         // One query, then assemble the tree in memory - the whole taxonomy is a few hundred rows.
         var byParent = all.ToLookup(c => c.ParentId);
         List<CategoryNode> Build(Guid? parentId) =>
-            byParent[parentId].Select(c => new CategoryNode(c.Id, c.Name, c.Slug, c.Path, c.SortOrder, c.IsActive, Build(c.Id))).ToList();
+            byParent[parentId].Select(c => new CategoryNode(c.Id, c.Name, c.NameEn, c.Slug, c.Path, c.SortOrder, c.IsActive, Build(c.Id))).ToList();
 
         // Children of an inactive category are hidden with it.
         return Build(null);
@@ -78,6 +78,7 @@ internal sealed class CategoryService(
             Id = Guid.CreateVersion7(),
             ParentId = command.ParentId,
             Name = command.Name.Trim(),
+            NameEn = command.NameEn.Trim(),
             Slug = slug,
             Path = $"{parentPath}/{slug}",
             SortOrder = command.SortOrder,
@@ -114,6 +115,7 @@ internal sealed class CategoryService(
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         category.Name = command.Name.Trim();
+        category.NameEn = command.NameEn.Trim();
         category.Slug = slug;
         category.ParentId = command.ParentId;
         category.Path = newPath;
@@ -191,7 +193,7 @@ internal sealed class CategoryService(
     private static ValidationError InvalidSlug() =>
         new(new Dictionary<string, string[]> { ["Slug"] = ["Could not build a slug from the name; provide one."] });
 
-    private static CategoryNode ToNode(Category c) => new(c.Id, c.Name, c.Slug, c.Path, c.SortOrder, c.IsActive, []);
+    private static CategoryNode ToNode(Category c) => new(c.Id, c.Name, c.NameEn, c.Slug, c.Path, c.SortOrder, c.IsActive, []);
 
     private static BrandDto ToDto(Brand b) => new(b.Id, b.Name, b.Slug, b.LogoUrl);
 }

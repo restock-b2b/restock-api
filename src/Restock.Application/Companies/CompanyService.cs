@@ -189,13 +189,13 @@ internal sealed class CompanyService(
         company.Status = to;
         if (to == CompanyStatus.Active) company.ApprovedAt ??= now;
         db.Audit(user, clock, action, "company", company.Id, new { from, to, reason });
-        var (type, title) = to switch
+        var (type, text) = to switch
         {
-            CompanyStatus.Rejected => (NotificationTypes.CompanyRejected, "Your registration was not approved"),
-            CompanyStatus.Suspended => (NotificationTypes.CompanySuspended, "Your company has been suspended"),
-            _ => (NotificationTypes.CompanyApproved, "Your company is approved - you can start trading"),
+            CompanyStatus.Rejected => (NotificationTypes.CompanyRejected, NotificationTexts.CompanyRejected(reason)),
+            CompanyStatus.Suspended => (NotificationTypes.CompanySuspended, NotificationTexts.CompanySuspended(reason)),
+            _ => (NotificationTypes.CompanyApproved, NotificationTexts.CompanyApproved(reason)),
         };
-        await notifier.NotifyAsync(company.Id, "company.manage", type, title, reason, new { companyId = company.Id }, ct);
+        await notifier.NotifyAsync(company.Id, "company.manage", type, text, new { companyId = company.Id }, ct);
         await db.SaveChangesAsync(ct);
 
         IReadOnlyList<Guid> rotated = [];

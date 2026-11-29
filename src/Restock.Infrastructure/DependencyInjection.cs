@@ -43,6 +43,7 @@ public static class DependencyInjection
             npgsql.MapEnum<IntegrationProvider>("integration_provider");
             npgsql.MapEnum<SyncEntity>("sync_entity");
             npgsql.MapEnum<SyncStatus>("sync_status");
+            npgsql.MapEnum<Language>("ui_language");
         }));
         services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<RestockDbContext>());
 

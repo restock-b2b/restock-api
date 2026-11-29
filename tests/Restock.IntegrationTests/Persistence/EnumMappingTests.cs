@@ -28,6 +28,7 @@ public sealed class EnumMappingTests(TestDatabase database)
         { typeof(IntegrationProvider), "integration_provider" },
         { typeof(SyncEntity), "sync_entity" },
         { typeof(SyncStatus), "sync_status" },
+        { typeof(Language), "ui_language" },
     };
 
     [Theory]

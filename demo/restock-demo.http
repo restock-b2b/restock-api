@@ -67,13 +67,14 @@ Content-Type: application/json
 
 ############################################################# 2. The distributor sets up a catalog
 
-### 2.1 The administrator adds a category. The Georgian name gets a Latin slug automatically.
+### 2.1 The administrator adds a category, named in Georgian and English. The Georgian name gets a
+# Latin slug automatically.
 # @name category
 POST {{api}}/categories
 Authorization: Bearer {{admin}}
 Content-Type: application/json
 
-{ "name": "სასმელები" }
+{ "name": "სასმელები", "nameEn": "Beverages" }
 
 ### 2.2 A warehouse
 # @name warehouse
