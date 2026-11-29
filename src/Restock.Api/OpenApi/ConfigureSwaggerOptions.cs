@@ -38,6 +38,14 @@ public sealed class ConfigureSwaggerOptions(IApiVersionDescriptionProvider provi
         options.MapType<decimal>(() => new OpenApiSchema { Type = JsonSchemaType.String, Format = "decimal" });
         options.MapType<decimal?>(() => new OpenApiSchema { Type = JsonSchemaType.String | JsonSchemaType.Null, Format = "decimal" });
 
+        // Make the document as precise as the C# types, so generated clients are too: a field the
+        // API always sends is required, `string?` is nullable, and query parameters use the same
+        // camelCase as the JSON bodies (binding is case-insensitive, so this changes no behavior).
+        options.SupportNonNullableReferenceTypes();
+        options.NonNullableReferenceTypesAsRequired();
+        options.SchemaFilter<RequiredValueTypesSchemaFilter>();
+        options.DescribeAllParametersInCamelCase();
+
         // XML comments of the controllers (operations, and tag descriptions from the controller
         // summaries) and of the Application layer (request and response models).
         foreach (var assembly in new[] { "Restock.Api", "Restock.Application" })

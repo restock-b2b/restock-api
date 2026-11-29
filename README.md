@@ -92,6 +92,8 @@ table (queued emails are lost if the process stops before sending), deployment (
 
 ## Layout
 
+The React frontend is a separate repository, `restock_web`, checked out next to this one.
+
 ```
 db/                         SQL schema: the source of truth (01_schema.sql, 02_seed.sql)
 docs/                       Stage 2 report, database documentation, API reference

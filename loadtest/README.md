@@ -61,7 +61,20 @@ docker compose @compose down -v          # removes the load-test data too
 `-t` gives k6 a terminal, so its progress bars update in place instead of being printed again
 every second. Setup takes a few minutes; its bar reads `setup()` until the first level starts.
 
-Open `loadtest/results/report.html` for response times, throughput and errors over time. While a
+Open `loadtest/results/report.html` for response times, throughput and errors over time.
+
+k6 prints its exact per-level summary in the terminal at the end of the run; the command saves
+only `report.html`. To get the per-level table back from a report later, or from another
+machine's report:
+
+```powershell
+python loadtest/summarize_report.py loadtest/results/report.html
+# without Python installed:
+docker run --rm -v "${PWD}\loadtest:/l" python:3.13-alpine python /l/summarize_report.py /l/results/report.html
+```
+
+The report keeps 10-second snapshots rather than every request, so the script's percentiles are
+close to, but not exactly, the ones in k6's summary. While a
 test runs, `docker stats` shows which container runs out of CPU first.
 
 ### Settings

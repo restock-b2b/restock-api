@@ -1,4 +1,5 @@
 # Restock - the whole stack: PostgreSQL, Redis, RustFS (S3-compatible file storage) and the API.
+# The web app is a separate repository (restock_web) whose container joins this stack's network.
 #
 #   cp .env.example .env            # then fill in the secrets
 #   docker compose up -d            # everything

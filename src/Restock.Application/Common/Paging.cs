@@ -19,7 +19,7 @@ public sealed record PageRequest
     /// <summary>The 1-based page number. Values below 1 are treated as 1.</summary>
     public int Page { get; init => field = Math.Max(1, value); } = 1;
 
-    /// <summary>Items per page, between 1 and <see cref="MaxPageSize"/>. Defaults to 50.</summary>
+    /// <summary>Items per page, between 1 and 200 (<c>MaxPageSize</c>). Defaults to 50.</summary>
     public int PageSize { get; init => field = Math.Clamp(value, 1, MaxPageSize); } = 50;
 }
 
