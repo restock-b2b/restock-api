@@ -72,8 +72,11 @@ is the overview, with the 4 designed-but-unbuilt endpoints marked *planned*.
 ### Simulators: what is real and what is not
 
 RS.ge and the ERP systems are reached through interfaces (`IWaybillGateway`, `IErpConnector`).
-In development they are served by **simulators** (`Integrations:UseSimulators`), which follow the
-real lifecycles and validations, so everything around them is built and tested. The real clients
+In development and on the project's server they are served by **simulators**
+(`Integrations:UseSimulators`), which follow the real lifecycles and validations, so everything
+around them is built and tested. The simulated RS.ge keeps the state of its waybills in memory:
+after an API restart, a waybill issued before it can no longer be activated, closed or cancelled
+("Waybill not found"); new waybills work as before. The real clients
 are stage-5 work and need what only the vendors can give:
 
 - **RS.ge**: SOAP client for the waybill service. Needs test access and the official documentation
@@ -88,7 +91,8 @@ not configured" and ERP connections answer "Restock cannot talk to FINA yet".
 Also still open: PDF invoices and waybill printouts (`GET /orders/{id}/invoice`,
 `GET /waybills/{id}/print`), editing a waybill before activation (`PUT /waybills/{id}`), a
 permission catalog for a role editor (`GET /permissions`), image resizing/thumbnails, an email outbox
-table (queued emails are lost if the process stops before sending), deployment (stage 7).
+table (queued emails are lost if the process stops before sending; acceptable at this scale).
+Running on a server is described in [deploy/README.md](deploy/README.md).
 
 ## Layout
 
@@ -114,6 +118,7 @@ tests/Restock.UnitTests/         architecture rules, token service, validators
 tests/Restock.IntegrationTests/  AuthService and HTTP endpoints against a real PostgreSQL
 demo/                       live demo: a scripted .http walkthrough and its own stack (see demo/README.md)
 loadtest/                   k6 load test and a resource-limited stack (see loadtest/README.md)
+deploy/                     running on a server: compose override and steps (see deploy/README.md)
 docker-compose.yml          PostgreSQL, Redis, RustFS and the API
 Dockerfile                  the API image (multi-stage, runs as non-root)
 .env.example                every setting compose needs; copy to .env
@@ -302,6 +307,7 @@ marks unpaid delivered orders overdue every hour. Syncs interrupted by a restart
 | `Storage:*` | Infrastructure | ServiceUrl, PublicBaseUrl, AccessKey, SecretKey, Bucket - S3-compatible storage |
 | `Email:From`, `Email:Resend:ApiKey` | Infrastructure | Sender address and Resend key; no key = log only |
 | `UseHttpsRedirection` | Api | Off in containers, where TLS ends at the reverse proxy |
+| `ForwardedHeaders:Enabled`, `:ProxyHops` | Api | Take the client's address from `X-Forwarded-For`, trusting that many proxies; only when the proxies are the sole way in (off by default) |
 | `Cors:AllowedOrigins` | Api | The React app's origin(s) |
 
 ## Authentication

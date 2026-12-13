@@ -1,0 +1,39 @@
+# Server stack: the normal stack, set up to sit behind the web container and a TLS proxy.
+#
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build --wait
+#
+# then start the web container (restock_web, docker compose up -d --build) next to it. The way in:
+#
+#   browser --HTTPS--> TLS proxy on the host (Caddy, nginx...) --> web container, 127.0.0.1:5080
+#                                                               --> /api -> API, /storage -> RustFS
+#
+# Nothing in this stack publishes a port: the web container reaches the API and RustFS through the
+# compose network. That is also what makes trusting X-Forwarded-For safe (see Program.cs). See
+# deploy/README.md for the steps and the .env values this file needs.
+
+services:
+  postgres:
+    ports: !reset []
+  redis:
+    ports: !reset []
+  rustfs:
+    ports: !reset []
+
+  api:
+    ports: !reset []
+    environment:
+      # No Swagger UI on a public server.
+      ASPNETCORE_ENVIRONMENT: Production
+      # RS.ge and the ERPs have no real clients yet (vendor access); the simulators stand in for
+      # them, so waybills and ERP sync work on the server as they do locally.
+      Integrations__UseSimulators: "true"
+      # The client's address comes from X-Forwarded-For. Two proxies append to it: the TLS proxy
+      # on the host and the web container's nginx. Set PROXY_HOPS=1 if nothing stands in front of
+      # the web container.
+      ForwardedHeaders__Enabled: "true"
+      ForwardedHeaders__ProxyHops: ${PROXY_HOPS:-2}
+      # The public address: links in emails, the allowed CORS origin, and image URLs, which the web
+      # container serves under /storage.
+      App__FrontendBaseUrl: ${SITE_URL:?set SITE_URL in .env, e.g. https://restock.example.ge}
+      Cors__AllowedOrigins__0: ${SITE_URL}
+      Storage__PublicBaseUrl: ${SITE_URL}/storage

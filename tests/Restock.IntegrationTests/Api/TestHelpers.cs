@@ -14,7 +14,9 @@ using Restock.Application.Abstractions;
 namespace Restock.IntegrationTests.Api;
 
 /// <summary>The real HTTP pipeline (routing, versioning, auth, cookies, error mapping) against the test database.</summary>
-public sealed class RestockApiFactory(TestDatabase database) : WebApplicationFactory<Program>
+/// <param name="database">The shared test database.</param>
+/// <param name="settings">Extra configuration for this factory only, for example a feature switch.</param>
+public sealed class RestockApiFactory(TestDatabase database, IReadOnlyDictionary<string, string>? settings = null) : WebApplicationFactory<Program>
 {
     public CapturingEmailSender Emails { get; } = new();
     public InMemoryFileStorage Files { get; } = new();
@@ -23,6 +25,7 @@ public sealed class RestockApiFactory(TestDatabase database) : WebApplicationFac
     {
         builder.UseEnvironment("Testing");   // not Development: no user-secrets, no Swagger
         foreach (var (key, value) in database.Settings) builder.UseSetting(key, value);
+        foreach (var (key, value) in settings ?? new Dictionary<string, string>()) builder.UseSetting(key, value);
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<IEmailSender>(Emails);

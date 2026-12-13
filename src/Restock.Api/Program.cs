@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -83,6 +84,25 @@ builder.Services.AddAuthorization(o => o.AddPolicy(Policies.ActiveCompany, p => 
 
 builder.Services.AddRestockRateLimiting(builder.Configuration);
 
+// Behind a reverse proxy every connection comes from the proxy, so per-IP rate limits would lump all
+// users together and sessions and audit entries would record the proxy's address. When enabled, the
+// client address is taken from X-Forwarded-For, trusting as many hops as there are proxies in front.
+// Only safe when the proxies are the sole way in (the production compose file publishes no API
+// port): otherwise a client could send the header itself and pick any address.
+var forwardedHeaders = builder.Configuration.GetValue("ForwardedHeaders:Enabled", false);
+if (forwardedHeaders)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(o =>
+    {
+        o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        o.ForwardLimit = builder.Configuration.GetValue("ForwardedHeaders:ProxyHops", 1);
+        // The proxies' addresses inside the container network are not fixed, and nothing else can
+        // reach the API there, so any immediate peer counts as a proxy.
+        o.KnownIPNetworks.Clear();
+        o.KnownProxies.Clear();
+    });
+}
+
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
     .WithOrigins(allowedOrigins)
@@ -103,6 +123,7 @@ var app = builder.Build();
 await using (var scope = app.Services.CreateAsyncScope())
     await scope.ServiceProvider.GetRequiredService<IPlatformBootstrapper>().EnsurePlatformAdminAsync();
 
+if (forwardedHeaders) app.UseForwardedHeaders();   // first, so everything after sees the client's address
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 

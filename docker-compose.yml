@@ -85,9 +85,10 @@ services:
       Integrations__EncryptionKey: ${INTEGRATIONS_ENCRYPTION_KEY:?set INTEGRATIONS_ENCRYPTION_KEY in .env}
       Bootstrap__PlatformAdmin__Email: ${PLATFORM_ADMIN_EMAIL:-}
       Bootstrap__PlatformAdmin__Password: ${PLATFORM_ADMIN_PASSWORD:-}
-      # The API talks to RustFS inside the compose network; browsers load images from the host port.
+      # The API talks to RustFS inside the compose network. Browsers load images from the host port
+      # locally, and through the web container's /storage route on a server (STORAGE_PUBLIC_URL).
       Storage__ServiceUrl: "http://rustfs:9000"
-      Storage__PublicBaseUrl: "http://localhost:${RUSTFS_PORT:-9000}"
+      Storage__PublicBaseUrl: ${STORAGE_PUBLIC_URL:-http://localhost:${RUSTFS_PORT:-9000}}
       Storage__AccessKey: ${STORAGE_ACCESS_KEY}
       Storage__SecretKey: ${STORAGE_SECRET_KEY}
       Email__From: ${EMAIL_FROM:-Restock <onboarding@resend.dev>}

@@ -48,7 +48,7 @@ public static class RateLimitingSetup
         });
     }
 
-    // Behind a reverse proxy RemoteIpAddress is the proxy until UseForwardedHeaders is configured (stage 7).
+    // Behind a reverse proxy this is the client only with ForwardedHeaders:Enabled (see Program.cs).
     private static RateLimitPartition<string> PerIp(HttpContext ctx, Func<RateLimitingOptions, int> limit)
     {
         var permits = limit(ctx.RequestServices.GetRequiredService<IOptions<RateLimitingOptions>>().Value);
