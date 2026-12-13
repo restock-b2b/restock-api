@@ -18,8 +18,8 @@ public sealed class PartnershipsController(IPartnershipService partnerships) : A
     /// <summary>Lists the caller's partnerships.</summary>
     /// <remarks><c>role=buyer</c> or <c>role=seller</c> narrows to one side. Pending requests come first.</remarks>
     [HttpGet]
-    public async Task<ActionResult<PagedResult<PartnershipDto>>> List([FromQuery] PartnershipFilter filter, [FromQuery] PageRequest page, CancellationToken ct) =>
-        Ok(await partnerships.ListAsync(filter, page, ct));
+    public async Task<ActionResult<PagedResult<PartnershipDto>>> List([FromQuery] PartnershipFilter filter, [FromQuery] PageRequest paging, CancellationToken ct) =>
+        Ok(await partnerships.ListAsync(filter, paging, ct));
 
     /// <summary>Gets a partnership and its commercial terms.</summary>
     /// <response code="404">The partnership does not exist or the caller is not a party to it.</response>

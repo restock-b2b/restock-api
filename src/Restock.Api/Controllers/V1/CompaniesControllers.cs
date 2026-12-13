@@ -56,8 +56,8 @@ public sealed class CompaniesController(ICompanyService companies) : ApiControll
     /// <param name="q">Optional case-insensitive filter on the distributor's name.</param>
     [HttpGet("distributors")]
     [HasPermission("partners.request")]
-    public async Task<ActionResult<PagedResult<DistributorCard>>> Distributors([FromQuery] string? q, [FromQuery] PageRequest page, CancellationToken ct) =>
-        Ok(await companies.ListDistributorsAsync(q, page, ct));
+    public async Task<ActionResult<PagedResult<DistributorCard>>> Distributors([FromQuery] string? q, [FromQuery] PageRequest paging, CancellationToken ct) =>
+        Ok(await companies.ListDistributorsAsync(q, paging, ct));
 }
 
 /// <summary>Platform moderation: the approval queue for newly registered companies.</summary>
@@ -69,8 +69,8 @@ public sealed class AdminCompaniesController(ICompanyService companies) : ApiCon
     /// <summary>Lists all companies for moderation.</summary>
     /// <remarks>Pending registrations come first (the approval queue), then the newest companies.</remarks>
     [HttpGet]
-    public async Task<ActionResult<PagedResult<CompanyAdminRow>>> List([FromQuery] CompanyAdminFilter filter, [FromQuery] PageRequest page, CancellationToken ct) =>
-        Ok(await companies.ListForAdminAsync(filter, page, ct));
+    public async Task<ActionResult<PagedResult<CompanyAdminRow>>> List([FromQuery] CompanyAdminFilter filter, [FromQuery] PageRequest paging, CancellationToken ct) =>
+        Ok(await companies.ListForAdminAsync(filter, paging, ct));
 
     /// <summary>Approves a pending registration.</summary>
     /// <remarks>The company can start trading immediately. Its administrators are notified.</remarks>

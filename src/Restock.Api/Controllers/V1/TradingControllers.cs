@@ -41,8 +41,8 @@ public sealed class CatalogController(ICatalogService catalog, ICategoryService 
     /// Prices reflect the caller's partnership terms, so results are cached per company.
     /// </remarks>
     [HttpGet("products")]
-    public async Task<ActionResult<PagedResult<CatalogProduct>>> Products([FromQuery] CatalogQuery query, [FromQuery] PageRequest page, CancellationToken ct) =>
-        Ok(await catalog.SearchAsync(query, page, ct));
+    public async Task<ActionResult<PagedResult<CatalogProduct>>> Products([FromQuery] CatalogQuery query, [FromQuery] PageRequest paging, CancellationToken ct) =>
+        Ok(await catalog.SearchAsync(query, paging, ct));
 
     /// <summary>Gets a catalog product with its images and every price tier.</summary>
     /// <response code="404">The product does not exist or is not available to the caller.</response>
@@ -159,8 +159,8 @@ public sealed class OrdersController(IOrderService orders) : ApiControllerBase
     /// when omitted. <c>q</c> matches the order number. Platform administrators see every order.
     /// </remarks>
     [HttpGet]
-    public async Task<ActionResult<PagedResult<OrderSummary>>> List([FromQuery] OrderFilter filter, [FromQuery] PageRequest page, CancellationToken ct) =>
-        Ok(await orders.ListAsync(filter, page, ct));
+    public async Task<ActionResult<PagedResult<OrderSummary>>> List([FromQuery] OrderFilter filter, [FromQuery] PageRequest paging, CancellationToken ct) =>
+        Ok(await orders.ListAsync(filter, paging, ct));
 
     /// <summary>Gets an order.</summary>
     /// <remarks>

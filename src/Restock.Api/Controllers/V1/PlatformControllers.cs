@@ -17,8 +17,8 @@ public sealed class NotificationsController(INotificationService notifications) 
     /// <summary>Lists the caller's notifications, newest first.</summary>
     /// <param name="unreadOnly">Return only unread notifications.</param>
     [HttpGet]
-    public async Task<ActionResult<PagedResult<NotificationDto>>> List([FromQuery] bool unreadOnly, [FromQuery] PageRequest page, CancellationToken ct) =>
-        Ok(await notifications.ListAsync(unreadOnly, page, ct));
+    public async Task<ActionResult<PagedResult<NotificationDto>>> List([FromQuery] bool unreadOnly, [FromQuery] PageRequest paging, CancellationToken ct) =>
+        Ok(await notifications.ListAsync(unreadOnly, paging, ct));
 
     /// <summary>The number of unread notifications.</summary>
     /// <param name="Count">Unread notifications of the caller.</param>
@@ -85,6 +85,6 @@ public sealed class AuditLogsController(IAuditService audit) : ApiControllerBase
     /// administrators see their own company's entries; platform administrators see all of them.
     /// </remarks>
     [HttpGet]
-    public async Task<ActionResult<PagedResult<AuditEntry>>> List([FromQuery] AuditFilter filter, [FromQuery] PageRequest page, CancellationToken ct) =>
-        Ok(await audit.ListAsync(filter, page, ct));
+    public async Task<ActionResult<PagedResult<AuditEntry>>> List([FromQuery] AuditFilter filter, [FromQuery] PageRequest paging, CancellationToken ct) =>
+        Ok(await audit.ListAsync(filter, paging, ct));
 }

@@ -36,6 +36,12 @@ public sealed record RegisterCommand(
     string Password,
     Language? Language = null);
 
+/// <summary>Changes the current user's own name and phone.</summary>
+/// <param name="FirstName">The first name, up to 100 characters.</param>
+/// <param name="LastName">The last name, up to 100 characters.</param>
+/// <param name="Phone">An optional phone number, up to 32 characters; empty or null removes it.</param>
+public sealed record UpdateProfileCommand(string FirstName, string LastName, string? Phone);
+
 /// <summary>Sets the current user's language.</summary>
 /// <param name="Language">The language for the user's emails and notifications: <c>ka</c> or <c>en</c>.</param>
 public sealed record LanguageCommand(Language Language);
@@ -96,6 +102,7 @@ public sealed record CompanySummary(Guid Id, string Name, CompanyType Type, Comp
 /// <param name="Email">The sign-in email address.</param>
 /// <param name="FirstName">The first name.</param>
 /// <param name="LastName">The last name.</param>
+/// <param name="Phone">The user's phone number, if they gave one.</param>
 /// <param name="EmailVerified">Whether the user has confirmed their email address.</param>
 /// <param name="Language">
 /// The user's language: their emails and notifications are written in it. Clients start the
@@ -109,6 +116,7 @@ public sealed record UserProfile(
     string Email,
     string FirstName,
     string LastName,
+    string? Phone,
     bool EmailVerified,
     Language Language,
     IReadOnlyCollection<string> Roles,

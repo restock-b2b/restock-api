@@ -1,3 +1,6 @@
+using System.Net;
+using Microsoft.AspNetCore.Mvc.ApiExplorer;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.DependencyInjection;
 using Swashbuckle.AspNetCore.Swagger;
 
@@ -37,6 +40,41 @@ public sealed class ApiContractTests(TestDatabase database) : IDisposable
     }
 
     [Fact]
+    public async Task Page_and_page_size_work_together()
+    {
+        // Regression: with the paging parameter named "page", a request carrying ?page= made model
+        // binding look for "page.pageSize", so pageSize silently fell back to 50.
+        var shop = await new Marketplace(_factory).CompanyAsync("retailer");
+        var result = await shop.Http.GetAsync("/api/v1/notifications?page=2&pageSize=3").Expect(HttpStatusCode.OK);
+
+        Assert.Equal(2, result.GetProperty("page").GetInt32());
+        Assert.Equal(3, result.GetProperty("pageSize").GetInt32());
+    }
+
+    [Fact]
+    public void No_action_parameter_shares_its_name_with_a_query_key()
+    {
+        // A [FromQuery] object bound under a name that is also a query key ("PageRequest page" next
+        // to ?page=) is bound with that name as a prefix, and its other properties are lost.
+        var actions = _factory.Services.GetRequiredService<IApiDescriptionGroupCollectionProvider>()
+            .ApiDescriptionGroups.Items.SelectMany(g => g.Items);
+
+        var clashes = actions.SelectMany(action =>
+        {
+            var query = action.ParameterDescriptions.Where(p => p.Source == BindingSource.Query).ToList();
+            var keys = query.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return query
+                .Where(p => p.ModelMetadata?.ContainerType is not null)   // a property of a bound object
+                .Select(p => p.ParameterDescriptor.Name)
+                .Distinct()
+                .Where(keys.Contains)
+                .Select(name => $"{action.HttpMethod} {action.RelativePath}: parameter '{name}'");
+        }).ToList();
+
+        Assert.Empty(clashes);
+    }
+
+    [Fact]
     public void Fields_the_api_always_sends_are_required_and_optional_ones_are_not()
     {
         // Responses: every non-nullable field, reference or value type, is always present.
@@ -62,6 +100,16 @@ public sealed class ApiContractTests(TestDatabase database) : IDisposable
         var names = (orders.Operation.Parameters ?? []).Select(p => p.Name).ToList();
 
         Assert.Equal(["role", "status", "from", "to", "q", "page", "pageSize"], names);
+    }
+
+    [Fact]
+    public void Header_parameters_keep_their_http_names()
+    {
+        // Camel-casing is for query parameters; a header is documented as clients must send it.
+        var checkout = Operations().Single(o => o.Method == "POST" && o.Path == "/api/v1/carts/{distributorId}/checkout");
+        var headers = (checkout.Operation.Parameters ?? []).Where(p => p.In == Microsoft.OpenApi.ParameterLocation.Header).Select(p => p.Name);
+
+        Assert.Equal(["Idempotency-Key"], headers);
     }
 
     private ISet<string> Required(string schema) =>

@@ -394,7 +394,7 @@ internal sealed class AuthService(
             user.Id, user.Email, user.SecurityStamp,
             c.Id, Lower(c.Type), Lower(c.Status), roles, permissions);
         var profile = new UserProfile(
-            user.Id, user.Email, user.FirstName, user.LastName, user.EmailConfirmedAt is not null, user.PreferredLanguage, roles, permissions,
+            user.Id, user.Email, user.FirstName, user.LastName, user.Phone, user.EmailConfirmedAt is not null, user.PreferredLanguage, roles, permissions,
             new CompanySummary(c.Id, c.BrandName ?? c.LegalName, c.Type, c.Status));
         return (subject, profile);
     }

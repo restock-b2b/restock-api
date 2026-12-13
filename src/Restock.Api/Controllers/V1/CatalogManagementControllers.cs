@@ -80,8 +80,8 @@ public sealed class ProductsController(IProductService products) : ApiController
     /// <summary>Lists the caller's products, including inactive ones.</summary>
     /// <remarks>The <c>q</c> filter is a prefix full-text search over the Georgian and English names, or an exact SKU or barcode.</remarks>
     [HttpGet]
-    public async Task<ActionResult<PagedResult<ProductRow>>> List([FromQuery] ProductFilter filter, [FromQuery] PageRequest page, CancellationToken ct) =>
-        Ok(await products.ListAsync(filter, page, ct));
+    public async Task<ActionResult<PagedResult<ProductRow>>> List([FromQuery] ProductFilter filter, [FromQuery] PageRequest paging, CancellationToken ct) =>
+        Ok(await products.ListAsync(filter, paging, ct));
 
     /// <summary>Gets one of the caller's products, with images and stock per warehouse.</summary>
     /// <response code="404">No such product in the caller's catalog.</response>
@@ -247,8 +247,8 @@ public sealed class PriceListsController(IPriceListService lists) : ApiControlle
     /// <param name="id">The price list ID.</param>
     /// <param name="q">Optional filter on product name or SKU.</param>
     [HttpGet("{id:guid}/items")]
-    public async Task<ActionResult<PagedResult<PriceItemDto>>> Items(Guid id, [FromQuery] string? q, [FromQuery] PageRequest page, CancellationToken ct) =>
-        OkOrProblem(await lists.ListItemsAsync(id, q, page, ct));
+    public async Task<ActionResult<PagedResult<PriceItemDto>>> Items(Guid id, [FromQuery] string? q, [FromQuery] PageRequest paging, CancellationToken ct) =>
+        OkOrProblem(await lists.ListItemsAsync(id, q, paging, ct));
 
     /// <summary>Creates or updates price tiers in bulk.</summary>
     /// <remarks>
@@ -316,14 +316,14 @@ public sealed class InventoryController(IInventoryService inventory) : ApiContro
     /// <summary>Lists stock levels across the caller's active warehouses.</summary>
     /// <remarks>Each row is one product in one warehouse: on hand, reserved by open orders, and available.</remarks>
     [HttpGet("inventory")]
-    public async Task<ActionResult<PagedResult<StockRow>>> Stock([FromQuery] StockFilter filter, [FromQuery] PageRequest page, CancellationToken ct) =>
-        Ok(await inventory.ListStockAsync(filter, page, ct));
+    public async Task<ActionResult<PagedResult<StockRow>>> Stock([FromQuery] StockFilter filter, [FromQuery] PageRequest paging, CancellationToken ct) =>
+        Ok(await inventory.ListStockAsync(filter, paging, ct));
 
     /// <summary>Lists stock rows at or below their reorder level.</summary>
     /// <remarks>Rows without a reorder level are never included.</remarks>
     [HttpGet("inventory/low-stock")]
-    public async Task<ActionResult<PagedResult<StockRow>>> LowStock([FromQuery] PageRequest page, CancellationToken ct) =>
-        Ok(await inventory.ListStockAsync(new StockFilter(null, null, true, null), page, ct));
+    public async Task<ActionResult<PagedResult<StockRow>>> LowStock([FromQuery] PageRequest paging, CancellationToken ct) =>
+        Ok(await inventory.ListStockAsync(new StockFilter(null, null, true, null), paging, ct));
 
     /// <summary>Sets the counted on-hand quantity of a product in a warehouse.</summary>
     /// <remarks>

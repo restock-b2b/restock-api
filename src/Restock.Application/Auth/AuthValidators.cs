@@ -23,6 +23,17 @@ public sealed class RegisterCommandValidator : AbstractValidator<RegisterCommand
     }
 }
 
+/// <summary>Validates <see cref="UpdateProfileCommand"/>, with the same limits as a staff member's details.</summary>
+public sealed class UpdateProfileCommandValidator : AbstractValidator<UpdateProfileCommand>
+{
+    public UpdateProfileCommandValidator()
+    {
+        RuleFor(x => x.FirstName).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.LastName).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.Phone).MaximumLength(32);
+    }
+}
+
 /// <summary>Validates <see cref="LoginCommand"/>.</summary>
 public sealed class LoginCommandValidator : AbstractValidator<LoginCommand>
 {

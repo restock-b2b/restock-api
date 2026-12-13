@@ -40,8 +40,8 @@ public sealed class WaybillsController(IWaybillService waybills) : ApiController
 
     /// <summary>Lists the caller's waybills, newest first.</summary>
     [HttpGet("waybills")]
-    public async Task<ActionResult<PagedResult<WaybillDto>>> List([FromQuery] WaybillFilter filter, [FromQuery] PageRequest page, CancellationToken ct) =>
-        Ok(await waybills.ListAsync(filter, page, ct));
+    public async Task<ActionResult<PagedResult<WaybillDto>>> List([FromQuery] WaybillFilter filter, [FromQuery] PageRequest paging, CancellationToken ct) =>
+        Ok(await waybills.ListAsync(filter, paging, ct));
 
     /// <summary>Gets a waybill.</summary>
     /// <response code="404">No such waybill belongs to the caller.</response>

@@ -46,12 +46,12 @@ Two deliberate choices worth knowing:
 
 ## What is implemented
 
-120 endpoints in 18 controllers. Swagger at `/swagger` documents each one; `docs/api-reference.html`
+121 endpoints in 18 controllers. Swagger at `/swagger` documents each one; `docs/api-reference.html`
 is the overview, with the 4 designed-but-unbuilt endpoints marked *planned*.
 
 | Area | Endpoints | Highlights |
 |---|---|---|
-| Authentication | `/auth/*` (15) | JWT + rotating refresh tokens with reuse detection; sessions; email verification; password reset and change; each user's language |
+| Authentication | `/auth/*` (16) | JWT + rotating refresh tokens with reuse detection; sessions; email verification; password reset and change; one's own name and phone; each user's language |
 | Companies | `/companies/*`, `/distributors`, `/admin/companies/*` | Approval queue; suspending a company ends its sessions |
 | Staff | `/users/*`, `/roles` | Email invitations; roles limited to the company type; a company always keeps an admin |
 | Addresses | `/addresses/*` | One default per company |
@@ -313,7 +313,8 @@ marks unpaid delivered orders overdue every hour. Syncs interrupted by a restart
 | `POST /api/v1/auth/refresh` | Rotates the refresh token. **409** = another tab refreshed at the same moment; retry once |
 | `POST /api/v1/auth/logout` | Ends this session |
 | `POST /api/v1/auth/logout-all` | Ends every session; access tokens stop working immediately |
-| `GET /api/v1/auth/me` | Current user, company, roles, permissions, language |
+| `GET /api/v1/auth/me` | Current user, company, roles, permissions, language, phone |
+| `PUT /api/v1/auth/me` | Changes one's own first name, last name and phone (not the email); audited |
 | `PUT /api/v1/auth/me/language` | Sets the language of the user's emails and notifications (`ka`, `en`) |
 | `GET /api/v1/auth/sessions` | Signed-in devices |
 | `DELETE /api/v1/auth/sessions/{id}` | Sign out one device |

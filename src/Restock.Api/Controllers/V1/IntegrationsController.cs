@@ -71,8 +71,8 @@ public sealed class IntegrationsController(IIntegrationService integrations) : A
 
     /// <summary>Lists the sync runs of a connection, newest first.</summary>
     [HttpGet("{id:guid}/runs")]
-    public async Task<ActionResult<PagedResult<SyncRunDto>>> Runs(Guid id, [FromQuery] PageRequest page, CancellationToken ct) =>
-        OkOrProblem(await integrations.ListRunsAsync(id, page, ct));
+    public async Task<ActionResult<PagedResult<SyncRunDto>>> Runs(Guid id, [FromQuery] PageRequest paging, CancellationToken ct) =>
+        OkOrProblem(await integrations.ListRunsAsync(id, paging, ct));
 
     /// <summary>Gets one sync run, including its counts and any error.</summary>
     /// <param name="runId">The run ID returned when the sync was started.</param>

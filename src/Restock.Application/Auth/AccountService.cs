@@ -107,6 +107,12 @@ public interface IAccountService
     /// notifications already delivered keep the language they were written in.
     /// </summary>
     Task<Result> SetLanguageAsync(Language language, CancellationToken ct = default);
+
+    /// <summary>
+    /// Changes the current user's own first name, last name and phone. The sign-in email is not
+    /// changed here: a new address would first have to be confirmed.
+    /// </summary>
+    Task<Result> UpdateProfileAsync(UpdateProfileCommand command, CancellationToken ct = default);
 }
 
 /// <inheritdoc cref="IAccountService"/>
@@ -118,6 +124,7 @@ internal sealed class AccountService(
     IEmailSender email,
     IValidator<ResetPasswordCommand> resetValidator,
     IValidator<ChangePasswordCommand> changeValidator,
+    IValidator<UpdateProfileCommand> profileValidator,
     IOptions<AppOptions> app,
     SecurityStamps stamps,
     TimeProvider clock,
@@ -210,6 +217,23 @@ internal sealed class AccountService(
         var from = user.PreferredLanguage;
         user.PreferredLanguage = language;
         db.Audit(currentUser, clock, "set_language", "user", user.Id, new { from, to = language });
+        await db.SaveChangesAsync(ct);
+        return Result.Success();
+    }
+
+    // ---------------------------------------------------------------- profile
+    public async Task<Result> UpdateProfileAsync(UpdateProfileCommand command, CancellationToken ct = default)
+    {
+        if (await profileValidator.CheckAsync(command, ct) is { } invalid) return invalid;
+
+        var user = await db.Users.SingleAsync(u => u.Id == currentUser.UserId, ct);
+        var next = (First: command.FirstName.Trim(), Last: command.LastName.Trim(), Phone: string.IsNullOrWhiteSpace(command.Phone) ? null : command.Phone.Trim());
+        if (user.FirstName == next.First && user.LastName == next.Last && user.Phone == next.Phone) return Result.Success();
+
+        var before = new { user.FirstName, user.LastName, user.Phone };
+        (user.FirstName, user.LastName, user.Phone) = next;
+        db.Audit(currentUser, clock, "update_profile", "user", user.Id,
+            new { before, after = new { user.FirstName, user.LastName, user.Phone } });
         await db.SaveChangesAsync(ct);
         return Result.Success();
     }

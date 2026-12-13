@@ -168,6 +168,26 @@ public sealed class AuthController(IAuthService auth, IAccountService account) :
         return profile is null ? Unauthorized() : Ok(profile);
     }
 
+    /// <summary>Changes the current user's own name and phone.</summary>
+    /// <remarks>
+    /// Any signed-in user may change their own details; a company administrator changes other
+    /// staff members' details with <c>PUT /users/{id}</c>. The sign-in email cannot be changed
+    /// here, because a new address would first have to be confirmed. The change is audited.
+    /// </remarks>
+    /// <response code="200">The updated profile.</response>
+    /// <response code="400">A name is empty or a field is too long.</response>
+    [HttpPut("me")]
+    [Authorize]
+    [ProducesResponseType<UserProfile>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<UserProfile>> UpdateMe(UpdateProfileCommand command, CancellationToken ct)
+    {
+        var result = await account.UpdateProfileAsync(command, ct);
+        if (!result.IsSuccess) return Problem(result.Error);
+        var profile = await auth.GetProfileAsync(User.GetUserId(), ct);
+        return profile is null ? Unauthorized() : Ok(profile);
+    }
+
     /// <summary>Sets the language of the current user's emails and notifications.</summary>
     /// <remarks>
     /// The interface language is the client's choice; storing it here makes what the server writes

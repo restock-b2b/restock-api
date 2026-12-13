@@ -52,7 +52,7 @@ shows on a fresh stack.
 
 Open http://localhost:8081/swagger. Point at:
 
-- **120 endpoints in 18 groups**, each with a description, its parameters, and every possible
+- **121 endpoints in 18 groups**, each with a description, its parameters, and every possible
   response. All of it is generated from the code's documentation comments, so it stays current.
 - Errors are uniform everywhere: RFC 7807 problem details with a stable `code`.
 

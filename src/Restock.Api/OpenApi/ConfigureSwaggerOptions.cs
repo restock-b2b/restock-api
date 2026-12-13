@@ -45,6 +45,7 @@ public sealed class ConfigureSwaggerOptions(IApiVersionDescriptionProvider provi
         options.NonNullableReferenceTypesAsRequired();
         options.SchemaFilter<RequiredValueTypesSchemaFilter>();
         options.DescribeAllParametersInCamelCase();
+        options.OperationFilter<HeaderNamesOperationFilter>();
 
         // XML comments of the controllers (operations, and tag descriptions from the controller
         // summaries) and of the Application layer (request and response models).
