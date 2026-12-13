@@ -118,7 +118,8 @@ tests/Restock.UnitTests/         architecture rules, token service, validators
 tests/Restock.IntegrationTests/  AuthService and HTTP endpoints against a real PostgreSQL
 demo/                       live demo: a scripted .http walkthrough and its own stack (see demo/README.md)
 loadtest/                   k6 load test and a resource-limited stack (see loadtest/README.md)
-deploy/                     running on a server: compose override and steps (see deploy/README.md)
+deploy/                     running on a server: compose override, deploy script, steps (see deploy/README.md)
+.github/workflows/          CI/CD: tests on every push; on master, image to GHCR and deploy to the server
 docker-compose.yml          PostgreSQL, Redis, RustFS and the API
 Dockerfile                  the API image (multi-stage, runs as non-root)
 .env.example                every setting compose needs; copy to .env

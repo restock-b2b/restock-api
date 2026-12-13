@@ -31,31 +31,36 @@ What changes compared with the development stack (all in the override file):
 
 Needs: Docker with Compose, a domain whose DNS points at the server, and ports 80 and 443 open.
 
-1. Check out both repositories next to each other, e.g. `/opt/restock/restock_api` and
-   `/opt/restock/restock_web`.
-2. In `restock_api`, `cp .env.example .env` and fill in **new** values. Never reuse the development
-   ones:
+1. Put both repositories next to each other, `/opt/restock/restock_api` and
+   `/opt/restock/restock_web` (the deploy script expects these paths). After the first deploy, CI
+   replaces their contents; a `git archive` copy is enough to start.
+2. In `restock_api`, `cp .env.example .env`, `chmod 600 .env`, and fill in **new** values. Never
+   reuse the development ones:
    - `POSTGRES_PASSWORD`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`, `JWT_SIGNING_KEY`: random,
-     e.g. `openssl rand -base64 32`;
+     e.g. `openssl rand -hex 24`;
    - `INTEGRATIONS_ENCRYPTION_KEY`: exactly `openssl rand -base64 32`;
    - `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD`: the first administrator, created on first
      start;
    - `SITE_URL=https://<your domain>`;
    - `RESEND_API_KEY` and `EMAIL_FROM`: without a key, emails (registration, invitations, password
      reset) only go to the API log. To send to any address, verify the domain in Resend and use a
-     sender on it.
-3. Start the API stack. The database schema (`db/NN_*.sql`) is applied when the database volume is
-   first created:
+     sender on it. Quote values with spaces or `<>`, e.g. `EMAIL_FROM="Restock <noreply@...>"`.
+3. Set up deploys (next section) and push to `master` in both repositories, or, before CI exists,
+   build the two `deployed` images on the server once:
 
    ```sh
-   docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build --wait
+   docker build -t restock/api:deployed /opt/restock/restock_api
+   docker build -t restock/web:deployed /opt/restock/restock_web
    ```
 
-4. Start the web container, listening on the host's loopback only:
+4. Start the API stack, then the web container, which listens on the host's loopback only. The
+   database schema (`db/NN_*.sql`) is applied when the database volume is first created:
 
    ```sh
+   cd /opt/restock/restock_api
+   docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --wait
    cd ../restock_web
-   WEB_PORT=127.0.0.1:5080 docker compose up -d --build
+   docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --wait
    ```
 
 5. Put the TLS proxy in front. With [Caddy](https://caddyserver.com), which fetches and renews the
@@ -63,11 +68,83 @@ Needs: Docker with Compose, a domain whose DNS points at the server, and ports 8
 
    ```
    restock.example.ge {
+       encode zstd gzip
+       header Strict-Transport-Security "max-age=31536000"
        reverse_proxy 127.0.0.1:5080
    }
    ```
 
 6. Check: `https://<your domain>/health` answers `Healthy`, and the administrator can sign in.
+
+## Deploys
+
+Each repository has `.github/workflows/ci-cd.yml`. Every push and pull request runs the tests
+(the API's against a PostgreSQL 18 service, the web app's lint, tests and build). A push to
+`master` that passes then:
+
+1. builds the image and pushes it to GitHub's registry as
+   `ghcr.io/restock-b2b/restock-<api|web>:<commit>` (and `:latest`);
+2. connects to the server over SSH and sends that commit's files to
+   [restock-deploy.sh](restock-deploy.sh), which:
+   - unpacks them in place of `/opt/restock/restock_<api|web>`, keeping `.env`, with the old copy
+     left in `restock_<api|web>.previous`;
+   - pulls the image and tags it `restock/<api|web>:deployed`, the only image the production
+     compose files run, so manual `docker compose` commands run the deployed version too;
+   - API only: applies each `db/NN_*.sql` not listed in `/opt/restock/state/applied-migrations`,
+     each in one transaction, after a database dump to `/opt/restock/backups/pre-deploy-*.dump`;
+   - recreates the service and waits until `/health` answers through the web container.
+
+The server never builds. nginx in the web container looks the API up through Docker's DNS on each
+request, so a redeployed API is reached at its new address without restarting the web container.
+
+### Setting it up
+
+On the server, as the user that runs Docker (`deploy`), logged in to the registry with a GitHub
+token that can read packages (`docker login ghcr.io`):
+
+```sh
+sudo install -d -m 755 /opt/restock/bin
+sudo install -m 755 /opt/restock/restock_api/deploy/restock-deploy.sh /opt/restock/bin/restock-deploy
+mkdir -p /opt/restock/state /opt/restock/backups
+# The schema files the database already has (all of them, on a fresh install):
+ls /opt/restock/restock_api/db/[0-9][0-9]_*.sql | xargs -n1 basename > /opt/restock/state/applied-migrations
+```
+
+A key pair only for CI (`ssh-keygen -t ed25519 -N "" -f restock_ci`), whose public half goes into
+`~deploy/.ssh/authorized_keys` with the script as its forced command:
+
+```
+command="/opt/restock/bin/restock-deploy",restrict ssh-ed25519 AAAA... restock-ci
+```
+
+That key cannot open a shell or forward anything; it can only run the deploy script. It can still
+deploy whatever it is sent, so it is as powerful as push access to `master`. The script is owned by
+root, so a deploy cannot change it; after editing `restock-deploy.sh`, install it again by hand.
+
+In each GitHub repository, under Settings, Secrets and variables, Actions, add:
+
+| Secret | Value |
+|---|---|
+| `VPS_HOST` | the server's address |
+| `VPS_SSH_KEY` | the CI private key, the whole file |
+| `VPS_KNOWN_HOSTS` | the output of `ssh-keyscan -p 2297 <server>` |
+
+The organization must allow GitHub Actions to write packages (Settings, Actions, Workflow
+permissions: read and write).
+
+### Rolling back
+
+To run an earlier commit's image again:
+
+```sh
+docker pull ghcr.io/restock-b2b/restock-api:<commit>
+docker tag ghcr.io/restock-b2b/restock-api:<commit> restock/api:deployed
+cd /opt/restock/restock_api
+docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d api
+```
+
+Images unused for a week are pruned; the registry keeps all of them. A schema file stays applied;
+undo it by hand, or restore the dump taken before it (see Backups).
 
 ## Demo data
 
@@ -83,21 +160,6 @@ Then, on the server, spread the demo orders over three months:
 
 ```sh
 docker exec -i restock-postgres-1 psql -U postgres -d restock -v ON_ERROR_STOP=1 < ../restock_web/scripts/spread-seed-dates.sql
-```
-
-## Updates
-
-```sh
-git pull                                                        # in both repositories
-docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build --wait
-(cd ../restock_web && WEB_PORT=127.0.0.1:5080 docker compose up -d --build)
-```
-
-A new schema file `db/NN_*.sql` is **not** applied to an existing database; apply it by hand
-before starting the new API:
-
-```sh
-docker exec -i restock-postgres-1 psql -U postgres -d restock -v ON_ERROR_STOP=1 < db/NN_name.sql
 ```
 
 ## Backups

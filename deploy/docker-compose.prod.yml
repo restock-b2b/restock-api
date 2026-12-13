@@ -1,8 +1,10 @@
 # Server stack: the normal stack, set up to sit behind the web container and a TLS proxy.
 #
-#   docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build --wait
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --wait
 #
-# then start the web container (restock_web, docker compose up -d --build) next to it. The way in:
+# The API is not built here: it runs restock/api:deployed, the image GitHub Actions built for the
+# deployed commit, which deploy/restock-deploy.sh pulls and tags. The web container (restock_web,
+# its own deploy/docker-compose.prod.yml) runs next to it. The way in:
 #
 #   browser --HTTPS--> TLS proxy on the host (Caddy, nginx...) --> web container, 127.0.0.1:5080
 #                                                               --> /api -> API, /storage -> RustFS
@@ -20,6 +22,11 @@ services:
     ports: !reset []
 
   api:
+    # Only ever the deployed image (see the top of this file); pull_policy never, because the tag
+    # exists on this machine only.
+    build: !reset null
+    image: restock/api:deployed
+    pull_policy: never
     ports: !reset []
     environment:
       # No Swagger UI on a public server.
